@@ -1,4 +1,4 @@
-const CACHE = 'ledger-v17';
+const CACHE = 'ledger-v18';
 const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'config.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
