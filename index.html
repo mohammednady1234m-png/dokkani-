@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#00a8e8">
+  <title>دكاني</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="reg" hidden><div class="regbox">
+    <img src="icon.svg" alt=""><h2>مرحباً بك في دكاني</h2>
+    <p>سجّل بحساب Gmail لحفظ بياناتك واسترجاعها بسهولة</p>
+    <button id="reg-google" class="gbtn2" hidden><svg class="ico"><use href="#i-gmail"/></svg> تسجيل الدخول بحساب Google</button>
+    <input id="reg-name" placeholder="الاسم">
+    <div class="mailrow"><svg class="ico"><use href="#i-gmail"/></svg><input id="reg-email" type="email" inputmode="email" dir="ltr" placeholder="example@gmail.com"></div>
+    <button id="reg-go">تسجيل ودخول</button><button id="reg-skip" class="lnk" hidden>إلغاء</button>
+        <small id="reg-note">بياناتك تبقى على جهازك ولا تُرسل لأي جهة.</small>
+  </div></div>
+  <div id="splash"><img src="icon.svg" alt=""><h1>دكاني</h1><p>حساباتك في جيبك</p></div>
+  <div id="lock" hidden><img src="icon.svg" alt="" style="width:90px;height:90px;border-radius:22px"><h2>دكاني</h2>
+    <input id="pin-in" type="password" inputmode="numeric" maxlength="8" placeholder="الرمز السري"><p id="pin-err"></p><button id="pin-ok">فتح</button></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="doc" viewBox="0 0 24 24">
+      <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="currentColor"/>
+      <circle cx="18" cy="19" r="5" fill="#fff"/>
+      <path d="M18 16.5v5M15.5 19h5" stroke="currentColor" stroke-width="1.6"/>
+    </symbol>
+  
+    <symbol id="i-pdf" viewBox="0 0 48 48">
+      <path d="M10 4h20l10 10v30H10z" fill="#fff" stroke="#9aa4ad" stroke-width="2"/>
+      <path d="M30 4v10h10" fill="#e6e9ec" stroke="#9aa4ad" stroke-width="2"/>
+      <rect x="4" y="18" width="28" height="12" rx="2" fill="#d32f2f"/>
+      <text x="18" y="27.5" font-size="9" font-weight="700" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif">PDF</text>
+    </symbol>
+    <symbol id="i-xls" viewBox="0 0 48 48">
+      <rect x="12" y="6" width="32" height="36" rx="3" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+      <path d="M12 18h32M12 30h32M28 6v36" stroke="#66bb6a" stroke-width="1.5"/>
+      <rect x="4" y="12" width="24" height="24" rx="3" fill="#1b7e3c"/>
+      <path d="M11 19l10 10M21 19L11 29" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-wa" viewBox="0 0 48 48">
+      <circle cx="24" cy="24" r="21" fill="#25d366"/>
+      <path d="M24 11a13 13 0 0 0-11 19.7L11 37l6.5-1.7A13 13 0 1 0 24 11z" fill="#fff"/>
+      <path d="M19 18.5c.5-1 1.4-1 2-.2l1.3 2.2c.3.6 0 1.2-.7 1.8.8 1.8 2.3 3.2 4.2 4 .6-.8 1.2-1.2 1.9-.9l2.2 1.2c.8.5.7 1.4-.2 2.4-1.6 1.7-4 1.2-6.6-.6-2.6-1.8-4.6-4.2-5.2-6.4-.4-1.5 0-2.4 1.1-3.5z" fill="#25d366"/>
+    </symbol>
+  
+    <symbol id="i-gmail" viewBox="0 0 48 48">
+      <rect x="4" y="10" width="40" height="28" rx="4" fill="#fff" stroke="#d93025" stroke-width="2.5"/>
+      <path d="M6 13l18 14L42 13" fill="none" stroke="#d93025" stroke-width="3.5" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
+  <header class="top">
+    <button id="btn-menu" aria-label="القائمة">☰</button>
+    <h1 id="title">عام</h1>
+    <span class="sp"></span>
+    <button id="btn-search" aria-label="بحث">🔍</button>
+    <button id="btn-export" aria-label="تصدير"><svg class="tb"><use href="#i-pdf"/></svg><svg class="tb"><use href="#i-xls"/></svg></button>
+    <button id="btn-more" aria-label="المزيد">⋮</button>
+  </header>
+
+  <nav id="tabs" class="tabs" hidden></nav>
+
+  <input id="search" class="search" type="search" placeholder="بحث عن حساب" hidden>
+
+  <section id="dash" class="dash" hidden></section>
+
+  <div class="count"><span>👥</span><span id="count"></span></div>
+  <div id="atools" class="atools" hidden>
+    <button data-t="transfer">🔁<small>تحويل</small></button><button data-t="remind">⏰<small>تذكير</small></button>
+    <button data-t="msg"><svg style="width:26px;height:26px"><use href="#i-pdf"/></svg><small>إرسال PDF</small></button><button data-t="chart">📊<small>رسم بياني</small></button></div>
+  <div id="quick" class="quick" hidden><button data-k="debit">＋ عليه</button><button data-k="credit">＋ له</button></div>
+  <ul id="list" class="list"></ul>
+
+  <footer class="foot">
+    <div class="sumbox" id="sumbox">
+      <div class="sumrow"><span id="f-on"></span><span id="f-less"></span></div>
+      <div class="net" id="f-net"></div>
+    </div>
+    <button id="btn-add" class="addbig" aria-label="إضافة"><svg><use href="#doc"/></svg></button>
+  </footer>
+
+  <!-- القائمة الجانبية -->
+  <div id="scrim"></div>
+  <aside id="drawer">
+    <div class="dh"><img src="icon.svg" alt="" width="64" height="64"><div>دكاني<br><small id="dh-user"></small></div></div>
+    <button data-act="buy">🛒 شراء التطبيق</button>
+    <button data-act="account">✉️ حسابي والبريد الإلكتروني</button>
+    <button data-act="profile">👤 البيانات الشخصية</button>
+    <button data-act="settings">⚙️ الإعدادات</button>
+    <button data-act="notify">💬 إشعارات الرصيد التلقائية</button>
+    <button data-act="books">🗂 التصنيفات</button>
+    <button data-act="currencies">💲 العملات</button>
+    <button data-act="device">💾 حفظ واسترجاع البيانات من الجهاز</button>
+    <button data-act="gdrive">☁️ حفظ/استرجاع البيانات من جوجل</button>
+    <button data-act="gsync">☁️ مزامنة البيانات (Google Drive)</button>
+    <button data-act="senddb">📨 إرسال قاعدة البيانات</button>
+    <button data-act="mail">📧 إرسال نسخة إلى بريدي</button>
+    <button data-act="shareapp">🔗 مشاركة التطبيق</button>
+    <button data-act="demo">🎁 تحميل بيانات تجريبية</button>
+    <button data-act="rate">⭐ قيم التطبيق</button>
+    <input id="file-import" type="file" accept="application/json" hidden>
+    <div class="dfoot"><span>خدمة العملاء</span><button data-act="contact"><svg class="ico"><use href="#i-wa"/></svg>واتساب</button></div>
+  </aside>
+
+  <!-- نافذة الحساب / القيد -->
+  <dialog id="dlg">
+    <form id="form">
+      <h2 class="dt" id="dlg-title"></h2>
+      <div class="row" data-m="ent"><input id="f-accname" readonly></div>
+      <div class="row" data-m="na ea"><span class="ic">👤</span><input id="f-name" placeholder="اسم الحساب"></div>
+      <div class="row" data-m="na ent"><span class="ic">🧮</span><input id="f-amount" inputmode="decimal" placeholder="المبلغ"></div>
+      <div class="row" data-m="na ea"><span class="lbl">العملة</span><select id="f-cur"></select></div>
+      <div class="row" data-m="na ent"><input id="f-date" type="date"><input id="f-time" type="time"></div>
+      <div class="row" data-m="na ent"><span class="ic">📝</span><input id="f-note" placeholder="التفاصيل"></div>
+      <div class="row" data-m="na ea"><span class="ic">📞</span><input id="f-phone" type="tel" placeholder="رقم الهاتف"></div>
+      <div class="act">
+        <div class="kinds" data-m="na ent">
+          <label><input type="radio" name="kind" value="debit" checked>عليه</label>
+          <label><input type="radio" name="kind" value="credit">له</label>
+        </div>
+        <button class="save" type="submit">حفظ وخروج</button>
+      </div>
+      <div class="s2row" data-m="na ent"><button type="button" id="save-again" class="save2" data-m="ent">＋ حفظ وعملية جديدة</button><button type="button" id="save-new" class="save2">＋ حفظ وحساب جديد</button></div>
+    </form>
+  </dialog>
+
+  <!-- قائمة اختيارات -->
+  <dialog id="sheet">
+    <h3 id="sh-title"></h3>
+    <div id="sh-items"></div>
+  </dialog>
+
+  <div id="page" hidden>
+    <header class="top"><button id="page-back" aria-label="رجوع">←</button><h1 id="page-title"></h1><span class="sp"></span></header>
+    <div id="page-body"></div>
+    <button id="page-fab" class="fab2" hidden aria-label="إضافة">＋</button>
+  </div>
+  <input id="img-in" type="file" accept="image/*" hidden>
+  <div id="print-area"></div>
+
+  <dialog id="dlg-tr">
+    <h2 class="dt">تحويل مبلغ</h2>
+    <div class="row"><input id="tr-from" readonly></div>
+    <div class="row"><select id="tr-to"></select></div>
+    <div class="row"><span class="ic">🧮</span><input id="tr-amount" inputmode="decimal" placeholder="المبلغ"></div>
+    <div class="row"><input id="tr-note" placeholder="التفاصيل"></div>
+    <div class="row"><input id="tr-date" type="date"></div>
+    <div class="act"><button class="save" id="tr-save" type="button">حفظ</button><button class="save ghostb" id="tr-cancel" type="button">إلغاء</button></div>
+  </dialog>
+
+  <dialog id="rep">
+    <h2 class="dt">التقارير</h2>
+    <div class="rl">
+      <label><input type="radio" name="rt" value="totals" checked> إجمالي المبالغ</label>
+      <label><input type="radio" name="rt" value="details"> تفاصيل جميع المبالغ</label>
+      <label><input type="radio" name="rt" value="monthly"> إجمالي المبالغ شهرياً</label>
+      <label><input type="radio" name="rt" value="bookscur"> إجمالي التصنيفات والعملات</label>
+      <label><input type="radio" name="rt" value="bookmonthly"> تفصيلي المبالغ شهرياً للتصنيف الحالي</label>
+    </div>
+    <label class="ck"><input type="checkbox" id="rep-sortopt" checked> إظهار خيارات ترتيب التقرير</label>
+    <label class="ck"><input type="checkbox" id="rep-period"> تحديد تاريخ الفترة</label>
+    <div class="row" id="rep-dates" hidden><input type="date" id="rep-from"><input type="date" id="rep-to"></div>
+    <label class="ck"><input type="checkbox" id="rep-chart"> تضمين رسم بياني</label>
+    <div class="rbtns"><button data-r="pdf" aria-label="PDF"><svg><use href="#i-pdf"/></svg></button><button data-r="csv" aria-label="Excel"><svg><use href="#i-xls"/></svg></button><button data-r="wa" aria-label="واتساب"><svg><use href="#i-wa"/></svg></button></div>
+  </dialog>
+
+  <script src="script.js"></script>
+  <script src="config.js"></script>
+  <script src="features.js"></script>
+</body>
+</html>

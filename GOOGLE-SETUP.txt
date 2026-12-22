@@ -1,0 +1,18 @@
+إعداد الحفظ في Google Drive (مرة واحدة)
+=======================================
+كل عميل تُحفظ بياناته في مساحة التطبيق الخاصة (appDataFolder) داخل حسابه على Drive.
+المطوّر لا يستطيع الاطلاع عليها، وكل عميل مستقل عن الآخر.
+
+1) console.cloud.google.com  ← مشروع جديد.
+2) APIs & Services ← Library ← فعّل "Google Drive API".
+3) OAuth consent screen: النوع External، اسم التطبيق "دكاني"، بريد الدعم.
+   أضف النطاقات: drive.appdata + email + profile (كلها غير حساسة، لا تحتاج مراجعة).
+   ثم اضغط Publish app لينتقل إلى Production (وإلا يسمح لـ 100 مستخدم تجريبي فقط).
+4) Credentials ← Create credentials ← OAuth client ID ← Web application.
+   Authorized JavaScript origins: رابط موقعك بدون مسار، مثل  https://USERNAME.github.io
+5) انسخ Client ID وضعه في config.js:  const GOOGLE_CLIENT_ID = '...';
+6) ارفع محتويات dokkani-site.zip على استضافة HTTPS (GitHub Pages أو Netlify).
+7) للتثبيت: افتح الرابط في Chrome ← قائمة ⋮ ← "تثبيت التطبيق".
+   ولملف APK: pwabuilder.com ← أدخل الرابط ← Package for Android (يعمل بـ Chrome، فيعمل Google Sign-In).
+
+ملاحظة: التطبيق المحوّل بموقع HTML-to-APK (WebView) لا يدعم تسجيل Google، فيعمل فيه التسجيل المحلي فقط.
