@@ -1,8 +1,8 @@
-const CACHE = 'ledger-v25';
+const CACHE = 'ledger-v26';
 const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'select.js', 'config.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -12,6 +12,16 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// الشبكة أولاً حتى تظهر التحديثات، والنسخة المخزنة عند انقطاع الإنترنت
 self.addEventListener('fetch', (e) => {
-  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request, { cache: 'no-cache' })
+    .then((r) => {
+      if (r.ok) {
+        const copy = r.clone();
+        e.waitUntil(caches.open(CACHE).then((c) => c.put(e.request, copy)));
+      }
+      return r;
+    })
+    .catch(() => caches.match(e.request).then((r) => r || Response.error())));
 });
