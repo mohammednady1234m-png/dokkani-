@@ -1086,9 +1086,6 @@ async function sendCustomerPdf() {
     ? `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم. الرصيد المستحق: ${money(t.balance)} ${a.currency}.\n${db.profile.nameAr || ''}`
     : `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم للاطلاع.\n${db.profile.nameAr || ''}`;
 
-  // فتح محادثة نفس العميل مباشرة من الرقم المحفوظ في حسابه.
-  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-
   try {
     wantChart = false;
     const rep = buildReport('acct', '', '', 'default');
@@ -1102,16 +1099,13 @@ async function sendCustomerPdf() {
     if (window.FreeApp && FreeApp.shareFile) {
       if (FreeApp.shareFile(name, mime, await blobToDataUrl(blob)) !== false) return;
     }
-    const file = new File([blob], name, { type: mime });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: `كشف حساب ${a.name}`, text: msg });
-      return;
-    }
+    // حفظ الملف ثم فتح محادثة العميل نفسه من رقمه المسجل
     download(name, blob, mime);
-    toast('تم تجهيز PDF. افتح محادثة العميل في واتساب وأرفق الملف من التنزيلات.');
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+    if (!window.open(url, '_blank')) location.href = url;
   } catch (e) {
     if (e && e.name === 'AbortError') return;
-    alert('تم فتح واتساب للعميل، لكن تعذّر تجهيز مشاركة PDF. حاول مرة أخرى.');
+    alert('تعذّر تجهيز ملف PDF. حاول مرة أخرى.');
   }
 }
 
