@@ -1,0 +1,35 @@
+/* أزرار التواصل الصغيرة في شريط رقم العميل أعلى شاشة الحساب */
+.count {
+  flex-wrap: wrap;
+}
+.contact-number {
+  direction: ltr;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.contact-prefix, .contact-suffix {
+  white-space: nowrap;
+}
+.top-contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  color: #fff !important;
+  text-decoration: none !important;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,.16);
+}
+.top-call-btn { background: #1675e8; }
+.top-wa-btn { background: #159b54; }
+.top-contact-btn:active { transform: scale(.97); }
+@media (max-width: 420px) {
+  .count { gap: 6px; padding-inline: 12px; font-size: 18px; }
+  .top-contact-btn { min-height: 26px; padding: 3px 7px; font-size: 12px; }
+}
