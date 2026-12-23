@@ -1072,7 +1072,7 @@ shareStatement = function () {
   shareFile(buildReport('acct', '', '', 'default'), 'pdf', `${a.name} • ${today()} ${nowTime()}`);
 };
 
-/* زر إرسال PDF في شاشة العميل: يفتح محادثة العميل المسجل ثم يجهّز ملف كشفه للمشاركة */
+/* زر إرسال PDF في شاشة العميل: مشاركة كشف الحساب كملف فقط دون رسالة نصية */
 async function sendCustomerPdf() {
   const a = db.accounts.find((x) => x.id === openId);
   if (!a) return;
@@ -1080,11 +1080,6 @@ async function sendCustomerPdf() {
 
   const phone = intl(a.phone);
   if (!phone || phone.length < 8) return alert('رقم هاتف العميل غير صحيح.');
-
-  const t = totals(a.id);
-  const msg = t.balance > 0
-    ? `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم. الرصيد المستحق: ${money(t.balance)} ${a.currency}.\n${db.profile.nameAr || ''}`
-    : `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم للاطلاع.\n${db.profile.nameAr || ''}`;
 
   try {
     wantChart = false;
@@ -1095,17 +1090,23 @@ async function sendCustomerPdf() {
     const name = `${safeName(a.name)}-كشف-حساب.pdf`;
     const mime = 'application/pdf';
 
-    // مشاركة الملف من خلال مشاركة أندرويد؛ اختيار واتساب يتيح إرفاق الملف.
-    if (window.FreeApp && FreeApp.shareFile) {
-      if (FreeApp.shareFile(name, mime, await blobToDataUrl(blob)) !== false) return;
+    // مشاركة ملف PDF فقط؛ لا تُرسل رسالة تذكير أو نصًا مع الملف.
+    if (window.FreeApp && typeof FreeApp.shareFile === 'function') {
+      const result = FreeApp.shareFile(name, mime, await blobToDataUrl(blob));
+      if (result !== false) return;
     }
-    // حفظ الملف ثم فتح محادثة العميل نفسه من رقمه المسجل
+
+    const file = new File([blob], name, { type: mime });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: `كشف حساب ${a.name}` });
+      return;
+    }
+
     download(name, blob, mime);
-    const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-    if (!window.open(url, '_blank')) location.href = url;
+    toast('تم تنزيل كشف الحساب PDF. أرفقه في محادثة العميل على واتساب.');
   } catch (e) {
     if (e && e.name === 'AbortError') return;
-    alert('تعذّر تجهيز ملف PDF. حاول مرة أخرى.');
+    alert('تعذّر تجهيز أو مشاركة كشف الحساب PDF. حاول مرة أخرى.');
   }
 }
 
