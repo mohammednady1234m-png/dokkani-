@@ -296,8 +296,8 @@ async function shareStatement() {
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
 }
 
-function addNamed(kind, listName, onDone) {
-  const n = prompt(kind);
+async function addNamed(kind, listName, onDone) {
+  const n = await appPrompt(kind);
   if (!n || !n.trim()) return;
   if (listName === 'books') db.books.push({ id: db.nextId++, name: n.trim() });
   else if (!db.currencies.includes(n.trim())) db.currencies.push(n.trim());
@@ -334,10 +334,10 @@ $('sumbox').addEventListener('click', () => {
   if (curs.length > 1) { shownCur = curs[(curs.indexOf(shownCur) + 1) % curs.length]; render(); }
 });
 
-$('list').addEventListener('click', (ev) => {
+$('list').addEventListener('click', async (ev) => {
   const del = ev.target.closest('[data-del]');
   if (del) {
-    if (!confirm('حذف هذا القيد؟')) return;
+    if (!(await appConfirm('حذف هذا القيد؟'))) return;
     db.entries = db.entries.filter((e) => e.id !== Number(del.dataset.del));
     save(); return render();
   }
@@ -387,7 +387,7 @@ $('file-import').addEventListener('change', async (ev) => {
   try {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.accounts) || !Array.isArray(d.entries)) throw new Error();
-    if (!confirm('سيتم استبدال كل البيانات الحالية بالنسخة المختارة. متابعة؟')) return;
+    if (!(await appConfirm('سيتم استبدال كل البيانات الحالية بالنسخة المختارة. متابعة؟'))) return;
     const maxId = Math.max(0, ...d.accounts.map((a) => a.id), ...d.entries.map((e) => e.id), ...(d.books || []).map((b) => b.id));
     d.nextId = Math.max(d.nextId || 1, maxId + 1);
     localStorage.setItem(KEY, JSON.stringify(d));

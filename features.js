@@ -78,17 +78,17 @@ function booksPage() {
     () => sortedBooks().map((b) => ({ id: b.id, name: b.name, count: cnt(b.id), on: b.on })),
     {
       toggle: (id, on) => { db.books.find((b) => b.id === Number(id)).on = on; save(); },
-      add: (draw) => {
-        const n = (prompt('اسم التصنيف الجديد') || '').trim();
+      add: async (draw) => {
+        const n = ((await appPrompt('اسم التصنيف الجديد')) || '').trim();
         if (n) { db.books.push({ id: db.nextId++, name: n, on: true }); save(); draw(); }
       },
       tap: (id, draw) => {
         const b = db.books.find((x) => x.id === Number(id));
         sheet(b.name, [
           { t: '📂 فتح التصنيف', fn: () => { book = b.id; openId = null; $('page').hidden = true; render(); } },
-          { t: '✏️ إعادة تسمية', fn: () => { const n = (prompt('الاسم الجديد', b.name) || '').trim(); if (n) { b.name = n; save(); draw(); } } },
-          ...(b.id === 0 ? [] : [{ t: '🗑 حذف', fn: () => {
-            if (!confirm('حذف التصنيف وكل حساباته؟')) return;
+          { t: '✏️ إعادة تسمية', fn: async () => { const n = ((await appPrompt('الاسم الجديد', b.name)) || '').trim(); if (n) { b.name = n; save(); draw(); } } },
+          ...(b.id === 0 ? [] : [{ t: '🗑 حذف', fn: async () => {
+            if (!(await appConfirm('حذف التصنيف وكل حساباته؟'))) return;
             const ids = db.accounts.filter((a) => a.bookId === b.id).map((a) => a.id);
             db.entries = db.entries.filter((e) => !ids.includes(e.accountId));
             db.accounts = db.accounts.filter((a) => a.bookId !== b.id);
@@ -104,13 +104,13 @@ function booksPage() {
 function currenciesPage() {
   const cnt = (c) => db.accounts.filter((a) => a.currency === c).length;
   listPage('العملات', () => db.currencies.map((c) => ({ id: c, name: c, count: cnt(c) })), {
-    add: (draw) => {
-      const n = (prompt('اسم العملة الجديدة') || '').trim();
+    add: async (draw) => {
+      const n = ((await appPrompt('اسم العملة الجديدة')) || '').trim();
       if (n && !db.currencies.includes(n)) { db.currencies.push(n); save(); draw(); }
     },
     tap: (c, draw) => sheet(c, [
-      { t: '✏️ إعادة تسمية', fn: () => {
-        const n = (prompt('الاسم الجديد', c) || '').trim();
+      { t: '✏️ إعادة تسمية', fn: async () => {
+        const n = ((await appPrompt('الاسم الجديد', c)) || '').trim();
         if (!n || db.currencies.includes(n)) return;
         db.currencies[db.currencies.indexOf(c)] = n;
         db.accounts.forEach((a) => { if (a.currency === c) a.currency = n; });
@@ -177,16 +177,16 @@ function settingsPage() {
     ${row('s-pin', '🔒 قفل التطبيق برمز سري', !!s.pin)}`,
   (el) => {
     $('s-zoom').value = s.zoom;
-    el.onchange = (e) => {
+    el.onchange = async (e) => {
       const id = e.target.id;
       if (id === 's-zoom') { s.zoom = e.target.value; applyZoom(); }
       if (id === 's-dark') { s.dark = e.target.checked; applyTheme(); }
       if (id === 's-zero') s.hideZero = e.target.checked;
       if (id === 's-pin') {
         if (e.target.checked) {
-          const p = (prompt('اكتب رمزاً سرياً (4 أرقام على الأقل)') || '').replace(/\D/g, '');
+          const p = ((await appPrompt('اكتب رمزاً سرياً (4 أرقام على الأقل)')) || '').replace(/\D/g, '');
           if (p.length >= 4) s.pin = p; else { e.target.checked = false; alert('الرمز يجب ألا يقل عن 4 أرقام'); }
-        } else if (prompt('اكتب الرمز الحالي لإلغاء القفل') === s.pin) delete s.pin;
+        } else if ((await appPrompt('اكتب الرمز الحالي لإلغاء القفل')) === s.pin) delete s.pin;
         else { e.target.checked = true; alert('رمز خاطئ'); }
       }
       save();
@@ -330,8 +330,8 @@ function moreMenu() {
       { t: '🗂 نقل الحساب إلى تصنيف', fn: () => sheet('نقل إلى', db.books.map((b) => ({
         t: b.name, fn: () => { acc.bookId = b.id; save(); openId = null; render(); },
       }))) },
-      { t: '🗑 حذف الحساب', fn: () => {
-        if (!confirm('حذف الحساب وكل قيوده؟')) return;
+      { t: '🗑 حذف الحساب', fn: async () => {
+        if (!(await appConfirm('حذف الحساب وكل قيوده؟'))) return;
         db.entries = db.entries.filter((e) => e.accountId !== openId);
         db.accounts = db.accounts.filter((a) => a.id !== openId);
         save(); openId = null; render();
@@ -433,8 +433,8 @@ function remind() {
 }
 
 /* بيانات تجريبية للعرض على المشتري */
-function loadDemo() {
-  if (!confirm('إضافة بيانات تجريبية للتصنيف الحالي؟')) return;
+async function loadDemo() {
+  if (!(await appConfirm('إضافة بيانات تجريبية للتصنيف الحالي؟'))) return;
   const day = (back) => {
     const d = new Date(Date.now() - back * 864e5);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -481,11 +481,11 @@ function renderTabs() {
 const _render2 = render;
 render = function () { _render2(); renderTabs(); };
 
-$('tabs').addEventListener('click', (e) => {
+$('tabs').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-b]');
   if (!b) return;
   if (b.dataset.b === 'new') {
-    const n = (prompt('اسم التصنيف الجديد') || '').trim();
+    const n = ((await appPrompt('اسم التصنيف الجديد')) || '').trim();
     if (!n) return;
     db.books.push({ id: db.nextId++, name: n, on: true });
     save();
@@ -1088,7 +1088,7 @@ function applyData(d) {
 }
 
 async function restoreSnap(label) {
-  if (!confirm(`استرجاع النسخة (${label})؟\nسيتم استبدال بياناتك الحالية.`)) return;
+  if (!(await appConfirm(`استرجاع النسخة (${label})؟\nسيتم استبدال بياناتك الحالية.`))) return;
   try {
     if (!(await ensureAuth())) throw new Error('auth');
     const data = await driveSnapLoad(label);

@@ -72,7 +72,7 @@ $('list').addEventListener('click', (e) => {
   else toggleSel(Number(li.dataset.id));
 }, true);
 
-selBar.addEventListener('click', (e) => {
+selBar.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-s]');
   if (!b) return;
   const act = b.dataset.s;
@@ -81,7 +81,7 @@ selBar.addEventListener('click', (e) => {
     return paintSel();
   }
   if (act === 'del') {
-    if (!confirm(`حذف ${sel.size} حساب وكل قيودهم؟`)) return;
+    if (!(await appConfirm(`حذف ${sel.size} حساب وكل قيودهم؟`))) return;
     db.entries = db.entries.filter((x) => !sel.has(x.accountId));
     db.accounts = db.accounts.filter((a) => !sel.has(a.id));
     save();
@@ -174,3 +174,31 @@ window.alert = (msg) => {
   msgBox.querySelector('p').textContent = msg;
   if (!msgBox.open) msgBox.showModal();
 };
+
+/* تأكيد وإدخال بشكل التطبيق */
+function appAsk(msg, value) {
+  return new Promise((done) => {
+    const isText = value !== undefined;
+    const d = document.createElement('dialog');
+    d.className = 'askbox';
+    d.innerHTML = '<div class="dt">دكاني</div><p></p><input><div><button type="button" data-y>حسناً</button><button type="button" data-n>إلغاء</button></div>';
+    d.querySelector('p').textContent = msg;
+    const inp = d.querySelector('input');
+    if (isText) inp.value = value; else inp.remove();
+    const end = (ok) => { d.close(); d.remove(); done(isText ? (ok ? inp.value : null) : ok); };
+    d.querySelector('[data-y]').onclick = () => end(true);
+    d.querySelector('[data-n]').onclick = () => end(false);
+    d.addEventListener('cancel', (e) => { e.preventDefault(); end(false); });
+    document.body.appendChild(d);
+    d.showModal();
+  });
+}
+function appConfirm(msg) { return appAsk(msg); }
+function appPrompt(msg, value = '') { return appAsk(msg, value); }
+style.textContent += `
+.askbox{width:min(80vw,320px);padding:10px;text-align:center}
+.askbox .dt{font-size:16px;padding:6px;margin-bottom:8px}
+.askbox p{margin:12px 4px;font-size:17px;white-space:pre-line}
+.askbox input{width:100%;box-sizing:border-box;padding:8px;font-size:17px;text-align:center;border:1px solid #00a8e8;border-radius:6px;margin-bottom:10px}
+.askbox button{background:#00a8e8;color:#fff;border:0;border-radius:8px;padding:8px 24px;font-size:16px;margin:0 6px}
+.askbox button[data-n]{background:#777}`;
