@@ -606,7 +606,10 @@ function swipeBook(dir) {
   const bs = sortedBooks().filter((b) => b.on || b.id === book);
   if (bs.length < 2) return toast('أضف تصنيفاً آخر للتنقل بينهما بالسحب');
   const i = bs.findIndex((b) => b.id === book);
-  book = bs[(i + dir + bs.length) % bs.length].id;
+  // إيقاف التنقل عند أول وآخر تصنيف: لا يوجد انتقال دائري بين الطرفين.
+  const nextIndex = Math.max(0, Math.min(bs.length - 1, i + dir));
+  if (nextIndex === i) return;
+  book = bs[nextIndex].id;
   render();
   const l = $('list');
   l.classList.remove('sl', 'sr');

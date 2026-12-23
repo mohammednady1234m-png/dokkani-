@@ -37,7 +37,14 @@ const $ = (id) => document.getElementById(id);
 const money = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
 const pad2 = (n) => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-const nowTime = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const nowTime = () => {
+  const d = new Date();
+  if (db && db.set && db.set.timeFormat === '12') {
+    const h = d.getHours() % 12 || 12;
+    return `${h}:${pad2(d.getMinutes())} ${d.getHours() < 12 ? 'ص' : 'م'}`;
+  }
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+};
 const fmtDT = (e) => e.date + (e.time ? ' ' + e.time : '');
 const balLabel = (b) => (b === 0 ? 'متزن' : b > 0 ? 'عليه' : 'له');
 const bookName = () => (db.books.find((b) => b.id === book) || db.books[0]).name;
