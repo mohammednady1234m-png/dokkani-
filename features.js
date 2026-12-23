@@ -630,7 +630,7 @@ if (db.books.length > 1 && !db.set.swipeHint) {
 const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile';
 const MAIN = 'dokkani-data.json';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
-let syncT = 0, syncLock = false, needAuth = false, reauthing = false, authCool = 0, gToken = null, gExp = 0;
+let syncT = 0, syncLock = false, pushPromise = null, localRevision = 0, needAuth = false, reauthing = false, authCool = 0, gToken = null, gExp = 0;
 
 function useGoogle() { return !!GOOGLE_CLIENT_ID && !window.FreeApp; }
 function cloudOn() { return !!(useGoogle() && db.user && db.user.google); }
@@ -736,42 +736,60 @@ async function pruneSnaps() {
 function payload() {
   const { user, ...rest } = db;
   const set = { ...rest.set };
-  ['pin', 'dirty', 'lastSync', 'cloudStamp', 'lastBackup', 'lastDaily'].forEach((k) => delete set[k]);
+  ['pin', 'dirty', 'lastSync', 'cloudStamp', 'lastBackup', 'lastDaily', 'cloudConflict'].forEach((k) => delete set[k]);
   return { ...rest, set };
 }
 
 const _save = save;
 save = function () {
-  if (cloudOn()) db.set.dirty = true;
+  if (cloudOn()) { db.set.dirty = true; localRevision++; }
   _save();
   queueSync();
 };
 function queueSync() {
-  if (!cloudOn() || syncLock || db.set.autoSync === false) return;
+  if (!cloudOn() || syncLock || db.set.autoSync === false || db.set.cloudConflict) return;
   clearTimeout(syncT);
   syncT = setTimeout(pushCloud, 4000);
 }
 
-async function pushCloud(extra) {
-  if (!cloudOn() || syncLock) return false;
-  try {
-    const data = payload();
-    const stamp = await driveWrite(MAIN, data);
-    for (const l of new Set([...snapLabels(), ...(extra || [])])) await driveWrite(`snap-${l}.json`, data);
-    pruneSnaps();
-    db.set.dirty = false; db.set.cloudStamp = stamp; db.set.lastSync = new Date().toISOString();
-    _save(); userLabel();
-    if (db.set.syncNotify !== false) toast('☁️ تمت المزامنة', null, 1500);
-    return true;
-  } catch (e) { markAuth(e); return false; }
+async function pushCloud(extra, force = false) {
+  if (!cloudOn() || syncLock || (db.set.cloudConflict && !force)) return false;
+  // لا تسمح بعمليتي رفع متزامنتين؛ هذا يمنع الكتابة فوق نسخة أحدث.
+  if (pushPromise) return pushPromise;
+  const revisionAtStart = localRevision;
+  pushPromise = (async () => {
+    try {
+      const data = payload();
+      const stamp = await driveWrite(MAIN, data);
+      for (const l of new Set([...snapLabels(), ...(extra || [])])) await driveWrite(`snap-${l}.json`, data);
+      await pruneSnaps();
+      db.set.cloudStamp = stamp;
+      db.set.lastSync = new Date().toISOString();
+      // إذا تغيّرت البيانات أثناء الرفع، اتركها معلّمة كمعلّقة وأعد المزامنة.
+      db.set.dirty = localRevision !== revisionAtStart;
+      _save(); userLabel();
+      if (db.set.syncNotify !== false) toast('☁️ تمت المزامنة', null, 1500);
+      return true;
+    } catch (e) { markAuth(e); return false; }
+  })();
+  try { return await pushPromise; }
+  finally {
+    pushPromise = null;
+    if (db.set.dirty && db.set.autoSync !== false) queueSync();
+  }
 }
 
 async function pullCloud(force) {
   const r = await driveRead(MAIN);
   if (!r || (!force && (db.set.dirty || r.updated === db.set.cloudStamp))) return;
   const d = r.data;
+  if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.entries) ||
+      (d.books !== undefined && !Array.isArray(d.books)) ||
+      (d.currencies !== undefined && !Array.isArray(d.currencies))) {
+    throw new Error('invalid-cloud-data');
+  }
   d.user = db.user;
-  d.set = Object.assign({}, d.set, { pin: db.set.pin, cloudStamp: r.updated, lastSync: new Date().toISOString(), dirty: false });
+  d.set = Object.assign({}, d.set, { pin: db.set.pin, cloudConflict: false, cloudStamp: r.updated, lastSync: new Date().toISOString(), dirty: false });
   localStorage.setItem(KEY, JSON.stringify(d));
   db = load(); book = 0; openId = null;
   applyTheme(); applyZoom(); render(); userLabel();
@@ -793,8 +811,13 @@ async function googleSignIn() {
     $('reg').hidden = true;
     userLabel();
     syncLock = false;
-    if (remote && confirm(`وجدنا بيانات محفوظة في حسابك على Google (${String(remote.updated).slice(0, 10)}).\nموافق = استرجاعها الآن\nإلغاء = استبدالها ببيانات هذا الجهاز`)) await pullCloud(true);
-    else await pushCloud();
+    if (remote) {
+      const restore = await appConfirm(`وجدنا بيانات محفوظة في حسابك على Google (${String(remote.updated).slice(0, 10)}).\nموافق = استرجاع بيانات Google.\nإلغاء = الاحتفاظ ببيانات هذا الجهاز دون استبدال النسخة السحابية.`);
+      if (restore) await pullCloud(true);
+      else { db.set.dirty = true; db.set.cloudConflict = true; _save(); toast('تم الاحتفاظ ببيانات الجهاز. لم يتم استبدال النسخة السحابية.'); }
+    } else {
+      await pushCloud();
+    }
     toast('✔ تم تسجيل الدخول');
   } catch (e) { alert(gErr(e)); }
   syncLock = false;
@@ -1092,6 +1115,9 @@ async function restoreSnap(label) {
   try {
     if (!(await ensureAuth())) throw new Error('auth');
     const data = await driveSnapLoad(label);
+    if (!data || !Array.isArray(data.accounts) || !Array.isArray(data.entries) ||
+        (data.books !== undefined && !Array.isArray(data.books)) ||
+        (data.currencies !== undefined && !Array.isArray(data.currencies))) throw new Error('invalid-cloud-data');
     $('page').hidden = true;
     applyData(data);
   } catch (e) { alert(gErr(e)); }
@@ -1142,7 +1168,14 @@ function syncPage() {
       if (g.dataset.go === 'reg') showReg(true);
       if (g.dataset.go === 'sync') {
         toast('جارٍ المزامنة…', null, 8000);
-        const ok = (await ensureAuth()) && (await pushCloud());
+        let ok = await ensureAuth();
+        if (ok && db.set.cloudConflict) {
+          const overwrite = await appConfirm('توجد نسخة محفوظة مسبقاً في Google Drive. هل تريد استبدالها ببيانات هذا الجهاز؟');
+          if (!overwrite) { syncPage(); return; }
+          db.set.cloudConflict = false;
+          _save();
+        }
+        if (ok) ok = await pushCloud(null, true);
         toast(ok ? '☁️ تمت المزامنة بنجاح' : 'تعذّرت المزامنة');
         syncPage();
       }
