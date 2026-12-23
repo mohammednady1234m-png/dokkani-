@@ -1,3 +1,9 @@
+
+// Disable browser pinch-zoom gestures while keeping normal scrolling and taps.
+['gesturestart','gesturechange','gestureend'].forEach(function(type){
+  document.addEventListener(type, function(event){ event.preventDefault(); }, {passive:false});
+});
+
 /* ───────────── البيانات ───────────── */
 
 const KEY = 'ledger-data';

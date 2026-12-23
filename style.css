@@ -372,3 +372,15 @@ body {
 #drawer, dialog, #dlg, #rep, .modal, .sheet, .panel, .list, main, #app {
   overscroll-behavior: contain;
 }
+
+
+/* منع تكبير وتصغير الواجهة باللمس مع الإبقاء على التمرير الطبيعي */
+html, body {
+  touch-action: pan-x pan-y !important;
+  -ms-touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+input, textarea, select, [contenteditable="true"] {
+  touch-action: pan-x pan-y !important;
+}
