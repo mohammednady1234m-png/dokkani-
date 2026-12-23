@@ -18,13 +18,20 @@ style.textContent = `
 #selbar button{background:none;border:0;color:#fff;font-size:23px;padding:6px 10px}
 #list .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #list .card.picked{background:#d3d3d3}
-.dark #list .card.picked{background:#3a4a55}`;
+.dark #list .card.picked{background:#3a4a55}
+#list .trow{-webkit-touch-callout:none}
+#list .trow.picked{background:#b9e3f7;border-radius:10px;box-shadow:0 0 0 3px #00a8e8}
+.dark #list .trow.picked{background:#3a4a55}`;
 document.head.appendChild(style);
 
-const cards = () => [...document.querySelectorAll('#list li.card[data-id]')];
+// الحسابات في الشاشة الرئيسية، والمبالغ (القيود) داخل الحساب
+const PICK = 'li.card[data-id], li.trow[data-eid]';
+const idOf = (li) => Number(li.dataset.eid || li.dataset.id);
+const cards = () => [...document.querySelectorAll('#list li.card[data-id], #list li.trow[data-eid]')];
+let selAcc = null; // الشاشة التي تم فيها التحديد
 
 function paintSel() {
-  cards().forEach((li) => li.classList.toggle('picked', sel.has(Number(li.dataset.id))));
+  cards().forEach((li) => li.classList.toggle('picked', sel.has(idOf(li))));
   selBar.hidden = !sel.size;
   selBar.querySelector('b').textContent = `${sel.size} محدد`;
   selBar.querySelector('[data-s="edit"]').hidden = sel.size !== 1;
@@ -39,7 +46,8 @@ function toggleSel(id) {
 const _render3 = render;
 render = function () {
   _render3();
-  const shown = new Set(cards().map((li) => Number(li.dataset.id)));
+  if (selAcc !== openId) { sel.clear(); selAcc = openId; }
+  const shown = new Set(cards().map(idOf));
   [...sel].forEach((id) => { if (!shown.has(id)) sel.delete(id); });
   paintSel();
 };
@@ -48,28 +56,28 @@ const stopPress = () => clearTimeout(pressT);
 $('list').addEventListener('pointerdown', (e) => {
   stopPress();
   longDone = false;
-  const li = e.target.closest('li.card[data-id]');
-  if (!li || e.target.closest('[data-add]')) return;
+  const li = e.target.closest(PICK);
+  if (!li || e.target.closest('[data-add], [data-del]')) return;
   px = e.clientX; py = e.clientY;
   pressT = setTimeout(() => {
     longDone = true;
     if (navigator.vibrate) navigator.vibrate(30);
-    toggleSel(Number(li.dataset.id));
+    toggleSel(idOf(li));
   }, 500);
 });
 $('list').addEventListener('pointermove', (e) => {
   if (Math.hypot(e.clientX - px, e.clientY - py) > 10) stopPress();
 });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => $('list').addEventListener(n, stopPress));
-$('list').addEventListener('contextmenu', (e) => { if (e.target.closest('li.card')) e.preventDefault(); });
+$('list').addEventListener('contextmenu', (e) => { if (e.target.closest(PICK)) e.preventDefault(); });
 
 // في وضع التحديد: الضغطة العادية تحدد أو تلغي بدل فتح الحساب
 $('list').addEventListener('click', (e) => {
-  const li = e.target.closest('li.card[data-id]');
+  const li = e.target.closest(PICK);
   if (!li || (!longDone && !sel.size)) return;
   e.stopImmediatePropagation();
   if (longDone) longDone = false;
-  else toggleSel(Number(li.dataset.id));
+  else toggleSel(idOf(li));
 }, true);
 
 selBar.addEventListener('click', async (e) => {
@@ -77,19 +85,25 @@ selBar.addEventListener('click', async (e) => {
   if (!b) return;
   const act = b.dataset.s;
   if (act === 'all') {
-    cards().forEach((li) => sel.add(Number(li.dataset.id)));
+    cards().forEach((li) => sel.add(idOf(li)));
     return paintSel();
   }
+  const inAcc = openId !== null;
   if (act === 'del') {
-    if (!(await appConfirm(`حذف ${sel.size} حساب وكل قيودهم؟`))) return;
-    db.entries = db.entries.filter((x) => !sel.has(x.accountId));
-    db.accounts = db.accounts.filter((a) => !sel.has(a.id));
+    if (!(await appConfirm(inAcc ? `حذف ${sel.size} قيد؟` : `حذف ${sel.size} حساب وكل قيودهم؟`))) return;
+    if (inAcc) db.entries = db.entries.filter((x) => !sel.has(x.id));
+    else {
+      db.entries = db.entries.filter((x) => !sel.has(x.accountId));
+      db.accounts = db.accounts.filter((a) => !sel.has(a.id));
+    }
     save();
   }
-  const acc = act === 'edit' && db.accounts.find((a) => sel.has(a.id));
+  const item = act === 'edit' && (inAcc ? db.entries : db.accounts).find((x) => sel.has(x.id));
   sel.clear();
   render();
-  if (acc) openDlg('ea', acc);
+  if (!item) return;
+  if (inAcc) openDlg('ent', null, item, openId);
+  else openDlg('ea', item);
 });
 
 /* تصغير وترتيب نافذة الإضافة */
