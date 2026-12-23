@@ -91,3 +91,70 @@ selBar.addEventListener('click', (e) => {
   render();
   if (acc) openDlg('ea', acc);
 });
+
+/* تصغير وترتيب نافذة الإضافة */
+style.textContent += `
+#dlg{padding:10px;width:min(90vw,380px)}
+#dlg .dt{font-size:18px;padding:8px;margin-bottom:8px}
+#dlg .row{gap:6px;margin-bottom:6px}
+#dlg .row[hidden],#dlg .kinds[hidden]{display:none}
+#dlg .ic{width:32px;height:32px;font-size:15px}
+#dlg .lbl{font-size:15px;min-width:32px;text-align:center}
+#dlg .row input,#dlg .row select{padding:0 6px;height:38px;font-size:15px}
+#dlg .row input[type=date],#dlg .row input[type=time]{flex:1 1 0;width:0;height:36px;font-size:14px}
+#dlg .act{margin-top:2px;gap:8px}
+#dlg .kinds{gap:12px;font-size:15px}
+#dlg .kinds input{width:18px;height:18px}
+#dlg .save{padding:7px 16px;font-size:15px}
+#dlg .save2{margin-top:8px;padding:8px;font-size:14px}`;
+
+/* منع تكرار اسم الحساب في كل التصنيفات */
+const nameKey = (s) => String(s).replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا')
+  .replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim().toLowerCase();
+
+const _submitDlg = submitDlg;
+submitDlg = function (next) {
+  if (mode === 'na' || mode === 'ea') {
+    const k = nameKey($('f-name').value);
+    const sameAsBefore = editAcc && nameKey(editAcc.name) === k;
+    const dup = k && !sameAsBefore && db.accounts.find((a) => a !== editAcc && nameKey(a.name) === k);
+    if (dup) {
+      const bk = db.books.find((b) => b.id === dup.bookId);
+      return alert(`الاسم «${dup.name}» موجود بالفعل${bk ? ` في تصنيف «${bk.name}»` : ''}`);
+    }
+  }
+  return _submitDlg(next);
+};
+
+/* تصغير إضافي */
+style.textContent += `
+#dlg{padding:8px;width:min(80vw,320px)}
+#dlg .dt{font-size:15px;padding:6px;margin-bottom:6px}
+#dlg .row{margin-bottom:4px}
+#dlg .ic{width:26px;height:26px;font-size:12px}
+#dlg .lbl{font-size:13px;min-width:26px}
+#dlg .row input,#dlg .row select{height:32px;font-size:13px}
+#dlg .row input[type=date],#dlg .row input[type=time]{height:30px;font-size:12px}
+#dlg .kinds{font-size:13px}
+#dlg .kinds input{width:16px;height:16px}
+#dlg .save{padding:5px 12px;font-size:13px}
+#dlg .save2{margin-top:6px;padding:6px;font-size:12px}`;
+
+/* العملة مع التاريخ، والهاتف مع الساعة */
+(function () {
+  const curRow = $('f-cur').closest('.row');
+  const phoneRow = $('f-phone').closest('.row');
+  const oldRow = $('f-date').closest('.row');
+  const tag = (row) => [...row.children].forEach((el) => { el.dataset.m = row.dataset.m; });
+  tag(curRow);
+  tag(phoneRow);
+  $('f-date').dataset.m = $('f-time').dataset.m = 'na ent';
+  curRow.querySelector('.lbl').remove();
+  curRow.appendChild($('f-date'));
+  phoneRow.appendChild($('f-time'));
+  curRow.dataset.m = phoneRow.dataset.m = 'na ea ent';
+  oldRow.remove();
+})();
+style.textContent += `
+#dlg .row>[hidden]{display:none}
+#dlg .row>select,#dlg .row>input[type=tel]{flex:1 1 0;width:0}`;
