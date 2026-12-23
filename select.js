@@ -202,3 +202,22 @@ style.textContent += `
 .askbox input{width:100%;box-sizing:border-box;padding:8px;font-size:17px;text-align:center;border:1px solid #00a8e8;border-radius:6px;margin-bottom:10px}
 .askbox button{background:#00a8e8;color:#fff;border:0;border-radius:8px;padding:8px 24px;font-size:16px;margin:0 6px}
 .askbox button[data-n]{background:#777}`;
+
+/* منع تحديد النص وقائمة "نسخ / مشاركة" في كل التطبيق ما عدا خانات الكتابة */
+style.textContent += `
+body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body input,body textarea{-webkit-user-select:text;user-select:text}`;
+['contextmenu', 'selectstart'].forEach((n) => document.addEventListener(n, (e) => {
+  const t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+  if (!t || !t.closest('input,textarea')) e.preventDefault();
+}));
+
+/* شريط التحديد بنفس شكل شريط التطبيق */
+style.textContent += `
+#selbar{background:linear-gradient(135deg,#00b4f5,#0072c6);box-shadow:0 2px 10px rgba(0,60,100,.3);box-sizing:border-box}`;
+const fitSelBar = () => {
+  const h = document.querySelector('header.top').offsetHeight;
+  if (h) selBar.style.minHeight = `${h}px`;
+};
+const _paintSel = paintSel;
+paintSel = function () { _paintSel(); if (sel.size) fitSelBar(); };
