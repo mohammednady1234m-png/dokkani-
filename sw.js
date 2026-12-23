@@ -1,5 +1,5 @@
-const CACHE = 'ledger-v20';
-const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'config.js', 'manifest.json', 'icon.svg'];
+const CACHE = 'ledger-v18';
+const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'select.js', 'config.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));

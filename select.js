@@ -1,0 +1,93 @@
+/* التحديد بالضغط المطول على الحساب */
+const sel = new Set();
+let pressT = 0, px = 0, py = 0, longDone = false;
+
+const selBar = document.createElement('div');
+selBar.id = 'selbar';
+selBar.hidden = true;
+selBar.innerHTML = '<button data-s="back" aria-label="رجوع">→</button><b></b>' +
+  '<button data-s="del" aria-label="حذف">🗑</button><button data-s="edit" aria-label="تعديل">✏️</button>' +
+  '<button data-s="all" aria-label="تحديد الكل">☑</button>';
+document.body.appendChild(selBar);
+
+const style = document.createElement('style');
+style.textContent = `
+#selbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:6px;padding:12px 10px;background:#303030;color:#fff;font-size:19px}
+#selbar[hidden]{display:none}
+#selbar b{flex:1;font-weight:400}
+#selbar button{background:none;border:0;color:#fff;font-size:23px;padding:6px 10px}
+#list .card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#list .card.picked{background:#d3d3d3}
+.dark #list .card.picked{background:#3a4a55}`;
+document.head.appendChild(style);
+
+const cards = () => [...document.querySelectorAll('#list li.card[data-id]')];
+
+function paintSel() {
+  cards().forEach((li) => li.classList.toggle('picked', sel.has(Number(li.dataset.id))));
+  selBar.hidden = !sel.size;
+  selBar.querySelector('b').textContent = `${sel.size} محدد`;
+  selBar.querySelector('[data-s="edit"]').hidden = sel.size !== 1;
+}
+
+function toggleSel(id) {
+  if (!sel.delete(id)) sel.add(id);
+  paintSel();
+}
+
+// بعد أي إعادة رسم: أبقِ المحدد الظاهر فقط
+const _render3 = render;
+render = function () {
+  _render3();
+  const shown = new Set(cards().map((li) => Number(li.dataset.id)));
+  [...sel].forEach((id) => { if (!shown.has(id)) sel.delete(id); });
+  paintSel();
+};
+
+const stopPress = () => clearTimeout(pressT);
+$('list').addEventListener('pointerdown', (e) => {
+  stopPress();
+  longDone = false;
+  const li = e.target.closest('li.card[data-id]');
+  if (!li || e.target.closest('[data-add]')) return;
+  px = e.clientX; py = e.clientY;
+  pressT = setTimeout(() => {
+    longDone = true;
+    if (navigator.vibrate) navigator.vibrate(30);
+    toggleSel(Number(li.dataset.id));
+  }, 500);
+});
+$('list').addEventListener('pointermove', (e) => {
+  if (Math.hypot(e.clientX - px, e.clientY - py) > 10) stopPress();
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => $('list').addEventListener(n, stopPress));
+$('list').addEventListener('contextmenu', (e) => { if (e.target.closest('li.card')) e.preventDefault(); });
+
+// في وضع التحديد: الضغطة العادية تحدد أو تلغي بدل فتح الحساب
+$('list').addEventListener('click', (e) => {
+  const li = e.target.closest('li.card[data-id]');
+  if (!li || (!longDone && !sel.size)) return;
+  e.stopImmediatePropagation();
+  if (longDone) longDone = false;
+  else toggleSel(Number(li.dataset.id));
+}, true);
+
+selBar.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  const act = b.dataset.s;
+  if (act === 'all') {
+    cards().forEach((li) => sel.add(Number(li.dataset.id)));
+    return paintSel();
+  }
+  if (act === 'del') {
+    if (!confirm(`حذف ${sel.size} حساب وكل قيودهم؟`)) return;
+    db.entries = db.entries.filter((x) => !sel.has(x.accountId));
+    db.accounts = db.accounts.filter((a) => !sel.has(a.id));
+    save();
+  }
+  const acc = act === 'edit' && db.accounts.find((a) => sel.has(a.id));
+  sel.clear();
+  render();
+  if (acc) openDlg('ea', acc);
+});
