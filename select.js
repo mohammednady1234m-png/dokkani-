@@ -320,3 +320,34 @@ paintSel = function () { _paintSel(); if (sel.size) fitSelBar(); };
   dlg.addEventListener('close',()=>document.body.classList.remove('dialog-touch-lock'));
   dlg.addEventListener('cancel',()=>document.body.classList.remove('dialog-touch-lock'));
 })();
+
+
+/* قفل السحب الرأسي أثناء الكتابة داخل نافذة القيد، لمنع فقدان تركيز الخانة */
+(() => {
+  const dlg = document.getElementById('dlg');
+  if (!dlg) return;
+  let startY = 0;
+  let tracking = false;
+  const isTyping = () => dlg.open && !!dlg.querySelector('input:focus, textarea:focus, select:focus');
+  dlg.addEventListener('focusin', (e) => {
+    if (e.target.matches('input,textarea,select')) dlg.classList.add('input-focused');
+  });
+  dlg.addEventListener('focusout', () => {
+    requestAnimationFrame(() => {
+      if (!isTyping()) dlg.classList.remove('input-focused');
+    });
+  });
+  document.addEventListener('touchstart', (e) => {
+    if (!isTyping() || !e.touches || !e.touches.length) { tracking = false; return; }
+    startY = e.touches[0].clientY;
+    tracking = true;
+  }, {capture:true, passive:true});
+  document.addEventListener('touchmove', (e) => {
+    if (!tracking || !isTyping() || !e.touches || !e.touches.length) return;
+    const deltaY = e.touches[0].clientY - startY;
+    // السحب لأسفل أثناء الكتابة لا يمرر الصفحة ولا يغيّر الخانة النشطة.
+    if (deltaY > 5 && e.cancelable) e.preventDefault();
+  }, {capture:true, passive:false});
+  ['touchend','touchcancel'].forEach(type => document.addEventListener(type, () => { tracking = false; }, {capture:true, passive:true}));
+  dlg.addEventListener('close', () => { tracking = false; dlg.classList.remove('input-focused'); });
+})();

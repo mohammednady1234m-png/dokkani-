@@ -401,3 +401,29 @@ $('file-import').addEventListener('change', async (ev) => {
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+
+/* منع سحب التطبيق كله إلى الخارج عند الحافة العلوية (مع بقاء التمرير الطبيعي) */
+(() => {
+  let startY = 0;
+  const scrollableCanMoveDown = (node) => {
+    for (let el = node; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      const canScroll = /(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 1;
+      if (canScroll && el.scrollTop > 0) return true;
+    }
+    return window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0;
+  };
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) startY = e.touches[0].clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    const currentY = e.touches[0].clientY;
+    const movingDown = currentY > startY + 2;
+    startY = currentY;
+    if (movingDown && !scrollableCanMoveDown(e.target)) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false, capture: true });
+})();

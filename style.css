@@ -335,11 +335,16 @@ body.dark { --bg: #10161a; --text: #e8eef2; --muted: #9fb0ba; background: #10161
 
 /* تثبيت نافذة الإدخال ومنع السحب من إرباك التركيز */
 #dlg[open]{
-  overscroll-behavior:contain;touch-action:pan-y;
+  overscroll-behavior-y:none;touch-action:pan-y;
   max-height:calc(100dvh - 24px);overflow-y:auto;
-  -webkit-overflow-scrolling:touch
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain
 }
 #dlg form{overscroll-behavior:contain}
+/* عند الكتابة: أوقف السحب الرأسي الذي قد يسحب التركيز من خانة الإدخال */
+#dlg.input-focused{overscroll-behavior:none;overscroll-behavior-y:none}
+#dlg.input-focused input:focus{touch-action:pan-x; -webkit-user-select:text;user-select:text}
+html:has(#dlg[open]),body:has(#dlg[open]){overscroll-behavior:none;}
+body.dialog-touch-lock{position:fixed;width:100%;overflow:hidden}
 #dlg .row:has(#f-amount){margin-bottom:3px}
 #f-amount-words{
   display:block;min-height:22px;margin:0 8px 9px;
@@ -352,3 +357,18 @@ body.dark { --bg: #10161a; --text: #e8eef2; --muted: #9fb0ba; background: #10161
 }
 
 body:has(#dlg[open]){overflow:hidden;overscroll-behavior:none}
+
+
+/* قفل السحب الخارجي على مستوى التطبيق بالكامل مع السماح بالتمرير الداخلي الطبيعي */
+html, body {
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+  -webkit-overflow-scrolling: auto;
+}
+body {
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+}
+#drawer, dialog, #dlg, #rep, .modal, .sheet, .panel, .list, main, #app {
+  overscroll-behavior: contain;
+}
