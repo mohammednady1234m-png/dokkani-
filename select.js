@@ -158,3 +158,19 @@ style.textContent += `
 style.textContent += `
 #dlg .row>[hidden]{display:none}
 #dlg .row>select,#dlg .row>input[type=tel]{flex:1 1 0;width:0}`;
+
+/* رسائل التنبيه بشكل التطبيق بدل رسالة المتصفح */
+const msgBox = document.createElement('dialog');
+msgBox.id = 'msgbox';
+msgBox.innerHTML = '<div class="dt">دكاني</div><p></p><button type="button">حسناً</button>';
+document.body.appendChild(msgBox);
+msgBox.querySelector('button').addEventListener('click', () => msgBox.close());
+style.textContent += `
+#msgbox{width:min(80vw,320px);padding:10px;text-align:center}
+#msgbox .dt{font-size:16px;padding:6px;margin-bottom:8px}
+#msgbox p{margin:12px 4px;font-size:17px;white-space:pre-line}
+#msgbox button{background:#00a8e8;color:#fff;border:0;border-radius:8px;padding:8px 34px;font-size:16px}`;
+window.alert = (msg) => {
+  msgBox.querySelector('p').textContent = msg;
+  if (!msgBox.open) msgBox.showModal();
+};
