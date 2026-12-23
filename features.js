@@ -930,7 +930,7 @@ $('tr-save').addEventListener('click', () => {
 });
 $('atools').addEventListener('click', (e) => {
   const b = e.target.closest('[data-t]');
-  if (b) ({ transfer: openTransfer, remind, msg: shareStatement, chart: () => chartsPage(openId) })[b.dataset.t]();
+  if (b) ({ transfer: openTransfer, remind, msg: sendCustomerPdf, chart: () => chartsPage(openId) })[b.dataset.t]();
 });
 
 /* ───────────── التقرير: تصميم موحّد + مشاركة ملف PDF / Excel ───────────── */
@@ -1071,6 +1071,49 @@ shareStatement = function () {
   wantChart = false;
   shareFile(buildReport('acct', '', '', 'default'), 'pdf', `${a.name} • ${today()} ${nowTime()}`);
 };
+
+/* زر إرسال PDF في شاشة العميل: يفتح محادثة العميل المسجل ثم يجهّز ملف كشفه للمشاركة */
+async function sendCustomerPdf() {
+  const a = db.accounts.find((x) => x.id === openId);
+  if (!a) return;
+  if (!a.phone) return alert('أضف رقم هاتف العميل أولاً من تعديل الحساب.');
+
+  const phone = intl(a.phone);
+  if (!phone || phone.length < 8) return alert('رقم هاتف العميل غير صحيح.');
+
+  const t = totals(a.id);
+  const msg = t.balance > 0
+    ? `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم. الرصيد المستحق: ${money(t.balance)} ${a.currency}.\n${db.profile.nameAr || ''}`
+    : `السلام عليكم ${a.name}،\nنرفق لكم كشف حسابكم للاطلاع.\n${db.profile.nameAr || ''}`;
+
+  // فتح محادثة نفس العميل مباشرة من الرقم المحفوظ في حسابه.
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+
+  try {
+    wantChart = false;
+    const rep = buildReport('acct', '', '', 'default');
+    const sub = `${a.name} • ${today()} ${nowTime()}`;
+    toast('جارٍ تجهيز كشف الحساب PDF…', null, 10000);
+    const blob = await makePdf(rep, sub);
+    const name = `${safeName(a.name)}-كشف-حساب.pdf`;
+    const mime = 'application/pdf';
+
+    // مشاركة الملف من خلال مشاركة أندرويد؛ اختيار واتساب يتيح إرفاق الملف.
+    if (window.FreeApp && FreeApp.shareFile) {
+      if (FreeApp.shareFile(name, mime, await blobToDataUrl(blob)) !== false) return;
+    }
+    const file = new File([blob], name, { type: mime });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: `كشف حساب ${a.name}`, text: msg });
+      return;
+    }
+    download(name, blob, mime);
+    toast('تم تجهيز PDF. افتح محادثة العميل في واتساب وأرفق الملف من التنزيلات.');
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    alert('تم فتح واتساب للعميل، لكن تعذّر تجهيز مشاركة PDF. حاول مرة أخرى.');
+  }
+}
 
 /* ───────────── شاشة مزامنة البيانات (السحابة) ───────────── */
 
