@@ -235,3 +235,88 @@ const fitSelBar = () => {
 };
 const _paintSel = paintSel;
 paintSel = function () { _paintSel(); if (sel.size) fitSelBar(); };
+
+
+
+/* كتابة المبلغ بالحروف العربية أسفل خانة المبلغ */
+(function amountWordsFeature(){
+  const amount = $('f-amount');
+  if (!amount) return;
+  const row = amount.closest('.row');
+  const words = document.createElement('div');
+  words.id = 'f-amount-words';
+  words.setAttribute('aria-live','polite');
+  row.insertAdjacentElement('afterend', words);
+
+  const ones = ['صفر','واحد','اثنان','ثلاثة','أربعة','خمسة','ستة','سبعة','ثمانية','تسعة'];
+  const tens = ['','','عشرون','ثلاثون','أربعون','خمسون','ستون','سبعون','ثمانون','تسعون'];
+  const teens = ['عشرة','أحد عشر','اثنا عشر','ثلاثة عشر','أربعة عشر','خمسة عشر','ستة عشر','سبعة عشر','ثمانية عشر','تسعة عشر'];
+  const hundreds = ['','مائة','مائتان','ثلاثمائة','أربعمائة','خمسمائة','ستمائة','سبعمائة','ثمانمائة','تسعمائة'];
+  function under100(n){
+    if(n<10)return ones[n];
+    if(n<20)return teens[n-10];
+    const u=n%10,t=Math.floor(n/10);
+    return u ? ones[u]+' و'+tens[t] : tens[t];
+  }
+  function under1000(n){
+    const h=Math.floor(n/100),r=n%100;
+    if(!h)return under100(r);
+    return hundreds[h]+(r?' و'+under100(r):'');
+  }
+  function integerWords(n){
+    if(n===0)return 'صفر';
+    const parts=[];
+    const millions=Math.floor(n/1000000); n%=1000000;
+    const thousands=Math.floor(n/1000); n%=1000;
+    if(millions) parts.push(millions===1?'مليون':millions===2?'مليونان':under1000(millions)+' مليون');
+    if(thousands) parts.push(thousands===1?'ألف':thousands===2?'ألفان':thousands<11?under1000(thousands)+' آلاف':under1000(thousands)+' ألف');
+    if(n) parts.push(under1000(n));
+    return parts.join(' و');
+  }
+  function currencyName(){
+    const c = mode==='ent' ? ((db.accounts.find(a=>a.id===entAcc)||{}).currency||'محلي') : ($('f-cur')?.value||'محلي');
+    const names={
+      'محلي':['وحدة','وحدتان','وحدات','وحدة'], 'EGP':['جنيه','جنيهان','جنيهات','جنيه'],
+      'جنيه مصري':['جنيه','جنيهان','جنيهات','جنيه'], 'SAR':['ريال','ريالان','ريالات','ريال'],
+      'ريال سعودي':['ريال','ريالان','ريالات','ريال'], 'AED':['درهم','درهمان','دراهم','درهم'],
+      'درهم إماراتي':['درهم','درهمان','دراهم','درهم'], 'KWD':['دينار','ديناران','دنانير','دينار'],
+      'دينار كويتي':['دينار','ديناران','دنانير','دينار'], 'QAR':['ريال','ريالان','ريالات','ريال'],
+      'BHD':['دينار','ديناران','دنانير','دينار'],'OMR':['ريال','ريالان','ريالات','ريال'],
+      'JOD':['دينار','ديناران','دنانير','دينار'],'IQD':['دينار','ديناران','دنانير','دينار'],
+      'LYD':['دينار','ديناران','دنانير','دينار'],'TND':['دينار','ديناران','دنانير','دينار'],
+      'DZD':['دينار','ديناران','دنانير','دينار'],'MAD':['درهم','درهمان','دراهم','درهم'],
+      'SDG':['جنيه','جنيهان','جنيهات','جنيه'],'LBP':['ليرة','ليرتان','ليرات','ليرة'],
+      'SYP':['ليرة','ليرتان','ليرات','ليرة'],'ILS':['شيكل','شيكلان','شواكل','شيكل'],
+      'YER':['ريال','ريالان','ريالات','ريال']
+    };
+    return names[c]||[c,c,c,c];
+  }
+  function currencyForm(n, forms){
+    if(n===1)return forms[0];
+    if(n===2)return forms[1];
+    if(n%100>=3&&n%100<=10)return forms[2];
+    return forms[3];
+  }
+  function update(){
+    const raw=String(amount.value||'').trim();
+    if(!raw){words.textContent='';return;}
+    const n=parseNum(raw);
+    if(n===null||n<0){words.textContent='';return;}
+    const whole=Math.floor(n), frac=Math.round((n-whole)*100);
+    if(whole>999999999){words.textContent='';return;}
+    const forms=currencyName();
+    let text=integerWords(whole)+' '+currencyForm(whole,forms);
+    if(frac) text+=' و '+integerWords(frac)+' قرش';
+    words.textContent=text;
+  }
+  amount.addEventListener('input',update);
+  $('f-cur')?.addEventListener('change',update);
+  document.querySelectorAll('input[name="kind"]').forEach(x=>x.addEventListener('change',update));
+  const oldOpenDlg= openDlg;
+  openDlg=function(...args){oldOpenDlg(...args);update();};
+  const dlg=$('dlg');
+  // منع إغلاق النافذة أو فقدان موضعها بسبب تمرير الصفحة خلفها.
+  dlg.addEventListener('touchstart',()=>{document.body.classList.add('dialog-touch-lock');},{passive:true});
+  dlg.addEventListener('close',()=>document.body.classList.remove('dialog-touch-lock'));
+  dlg.addEventListener('cancel',()=>document.body.classList.remove('dialog-touch-lock'));
+})();

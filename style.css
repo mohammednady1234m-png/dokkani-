@@ -300,3 +300,55 @@ body.dark { --bg: #10161a; --text: #e8eef2; --muted: #9fb0ba; background: #10161
 
 .gbtn2 { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #222; border: 2px solid #dadce0 !important; border-radius: 12px; padding: 14px; font-size: 18px; font-weight: 600; }
 .gbtn2 .ico { width: 30px; height: 30px; margin: 0; }
+
+
+/* تحسين تبويبات التصنيفات والتنقل بينها */
+#tabs.tabs{
+  display:flex;align-items:center;gap:9px;padding:10px 14px 12px;
+  overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#f8fcff,#eef6fb);
+  border-bottom:1px solid rgba(0,125,180,.08)
+}
+#tabs.tabs::-webkit-scrollbar{display:none}
+#tabs .tab{
+  flex:0 0 auto;min-width:88px;max-width:180px;padding:12px 20px;
+  border:1px solid rgba(0,150,205,.10);border-radius:22px;
+  background:linear-gradient(145deg,#fff,#f3f8fc);color:#344b5a;
+  box-shadow:0 3px 9px rgba(20,55,75,.10);
+  font-size:16px;font-weight:600;white-space:nowrap;
+  transition:transform .22s ease,background .22s ease,color .22s ease,box-shadow .22s ease;
+}
+#tabs .tab:active{transform:scale(.96)}
+#tabs .tab.on{
+  color:#fff;background:linear-gradient(135deg,#10b6e8,#008bc9);
+  border-color:transparent;box-shadow:0 5px 13px rgba(0,151,207,.28);
+  transform:translateY(-1px)
+}
+#tabs .tab.add{
+  color:#0789b9;background:linear-gradient(145deg,#e8f8ff,#d8f1fb);
+  border:1px dashed #65c5e8
+}
+#list.sl{animation:bookSlideL .24s ease}
+#list.sr{animation:bookSlideR .24s ease}
+@keyframes bookSlideL{from{opacity:.55;transform:translateX(18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes bookSlideR{from{opacity:.55;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+
+/* تثبيت نافذة الإدخال ومنع السحب من إرباك التركيز */
+#dlg[open]{
+  overscroll-behavior:contain;touch-action:pan-y;
+  max-height:calc(100dvh - 24px);overflow-y:auto;
+  -webkit-overflow-scrolling:touch
+}
+#dlg form{overscroll-behavior:contain}
+#dlg .row:has(#f-amount){margin-bottom:3px}
+#f-amount-words{
+  display:block;min-height:22px;margin:0 8px 9px;
+  color:#315b70;font-size:14px;font-weight:600;text-align:center;
+  line-height:1.5;direction:rtl
+}
+#f-amount-words:empty{display:none}
+@media(prefers-reduced-motion:reduce){
+ #tabs .tab,#list.sl,#list.sr{transition:none;animation:none}
+}
+
+body:has(#dlg[open]){overflow:hidden;overscroll-behavior:none}
