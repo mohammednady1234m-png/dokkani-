@@ -19,9 +19,8 @@ function load() {
   let d;
   try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { /* تجاهل */ }
   if (!d || !Array.isArray(d.accounts) || !Array.isArray(d.entries)) d = { accounts: [], entries: [], nextId: 1 };
-  d.books = d.books || [{ id: 0, name: 'عام' }];
+  clean(d);
   d.currencies = d.currencies || ['محلي'];
-  d.nextId = d.nextId || 1;
   d.profile = d.profile || {};
   d.set = Object.assign({ zoom: 'm', hideZero: false, notify: false, cc: '20', sortBy: 'name', balMode: 'all', bookSort: 'add', autoSync: true, snapMonthly: true, dailySave: true, dailyTime: '00:00', syncNotify: true }, d.set);
   d.books.forEach((b) => { if (b.on === undefined) b.on = true; });
@@ -32,6 +31,29 @@ function load() {
   return d;
 }
 
+// تنقية أي بيانات قادمة من التخزين أو من ملف أو من السحابة
+function clean(d) {
+  const str = (v) => (v == null ? '' : String(v));
+  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const obj = (x) => x && typeof x === 'object';
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+  d.accounts = d.accounts.filter(obj);
+  d.entries = d.entries.filter(obj);
+  d.books = (Array.isArray(d.books) ? d.books : []).filter(obj);
+  if (!d.books.length) d.books = [{ id: 0, name: 'عام' }];
+  d.currencies = (Array.isArray(d.currencies) ? d.currencies : []).map(str).filter(Boolean);
+  if (!d.currencies.length) d.currencies = ['محلي'];
+  d.books.forEach((b) => { b.id = num(b.id); b.name = str(b.name); });
+  d.accounts.forEach((a) => { a.id = num(a.id); a.bookId = num(a.bookId); a.name = str(a.name); a.phone = str(a.phone); a.currency = str(a.currency); });
+  d.entries.forEach((e) => { e.id = num(e.id); e.accountId = num(e.accountId); e.amount = Math.abs(num(e.amount)); e.debit = !!e.debit; e.note = str(e.note); e.date = day(e.date) || '1970-01-01'; e.time = /^\d{2}:\d{2}$/.test(e.time) ? e.time : ''; });
+  const ids = new Set(d.accounts.map((a) => a.id));
+  d.entries = d.entries.filter((e) => ids.has(e.accountId));
+  d.profile = obj(d.profile) ? d.profile : {};
+  ['logo', 'signature', 'stamp'].forEach((k) => { if (d.profile[k] && !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(d.profile[k])) delete d.profile[k]; });
+  if (obj(d.set) && d.set.lastBackup && !day(d.set.lastBackup)) delete d.set.lastBackup;
+  d.nextId = Math.max(num(d.nextId) || 1, 1 + [...d.accounts, ...d.entries, ...d.books].reduce((m, x) => Math.max(m, x.id), 0));
+}
+
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); }
   catch (e) { alert('تعذر حفظ البيانات: مساحة التخزين ممتلئة أو غير متاحة'); }
@@ -40,20 +62,23 @@ function save() {
 /* ───────────── أدوات ───────────── */
 
 const $ = (id) => document.getElementById(id);
-const money = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
+const money = (n) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 }).format(n);
 const pad2 = (n) => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const nowTime = () => { const d = new Date(); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
-const fmtDT = (e) => e.date + (e.time ? ' ' + e.time : '');
-const balLabel = (b) => (b === 0 ? 'متزن' : b > 0 ? 'عليه' : 'له');
+const fmtDT = (e) => e.date + (e.time ? ' ' + fmtTm(e.time) : '');
+const r3 = (n) => Math.round(n * 1000) / 1000 || 0;
+const fmtTm = (t) => { if (!t || db.set.timeFormat !== '12') return t || ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${pad2(m)} ${h < 12 ? 'ص' : 'م'}`; };
+const balLabel = (b) => (r3(b) === 0 ? 'متزن' : b > 0 ? 'عليه' : 'له');
 const bookName = () => (db.books.find((b) => b.id === book) || db.books[0]).name;
 
 function parseNum(s) {
-  const ar = '٠١٢٣٤٥٦٧٨٩';
-  let out = String(s).trim().replace(/[،,]/g, '.');
-  for (let i = 0; i < ar.length; i++) out = out.split(ar[i]).join(i);
-  const n = parseFloat(out);
-  return isNaN(n) ? null : n;
+  let t = String(s).replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6f0)
+    .replace(/[\s٬]/g, '').replace(/٫/g, '.').replace(/،/g, ',');
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');          // 1,500 = ألف وخمسمائة
+  else if (/^[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(t) || /^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
+  else t = t.replace(',', '.');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : null;
 }
 
 function esc(s) {
@@ -68,7 +93,7 @@ function totals(id) {
     if (e.accountId !== id) continue;
     if (e.debit) debit += e.amount; else credit += e.amount;
   }
-  return { debit, credit, balance: debit - credit };
+  return { debit, credit, balance: r3(debit - credit) };
 }
 
 const accEntries = (id) => db.entries.filter((e) => e.accountId === id)
@@ -159,11 +184,11 @@ function renderEntries() {
 
   let run = 0;
   const rows = accEntries(acc.id).map((e) => {
-    run += e.debit ? e.amount : -e.amount;
+    run = r3(run + (e.debit ? e.amount : -e.amount));
     const ec = e.debit ? 'red' : 'green', bc = run > 0 ? 'red' : run < 0 ? 'green' : 'gray';
     return `
       <li class="trow" data-eid="${e.id}">
-        <span class="td-d">${e.date.replace(/-/g, '/')}${e.time ? ` <small>${e.time}</small>` : ''}</span>
+        <span class="td-d">${e.date.replace(/-/g, '/')}${e.time ? ` <small>${fmtTm(e.time)}</small>` : ''}</span>
         <span class="td-a ${ec}">${money(e.amount)}</span>
         <span class="td-n">${esc(e.note || '')}</span>
         <span class="td-b ${bc}">${money(Math.abs(run))}</span>
@@ -204,6 +229,7 @@ function submitDlg(next) {
   if (mode === 'na' || mode === 'ea') {
     const name = $('f-name').value.trim();
     if (!name) return alert('أدخل اسم الحساب');
+    if (mode === 'na' && $('f-amount').value.trim() && !(amount > 0)) return alert('المبلغ غير صحيح');
     const data = { name, phone: $('f-phone').value.trim(), currency: $('f-cur').value };
     if (editAcc) Object.assign(editAcc, data);
     else {
@@ -286,7 +312,7 @@ function statementText() {
   const t = totals(acc.id);
   let run = 0;
   const lines = accEntries(acc.id).map((e) => {
-    run += e.debit ? e.amount : -e.amount;
+    run = r3(run + (e.debit ? e.amount : -e.amount));
     return `${e.date.replace(/-/g, '/')} | ${e.note || '-'} | ${e.debit ? 'عليه' : 'له'} ${money(e.amount)} | الرصيد ${money(Math.abs(run))} ${balLabel(run)}`;
   });
   return [`كشف حساب: ${acc.name}`, '', ...lines, '',
@@ -370,7 +396,7 @@ const actions = {
     ]);
   },
   backup() {
-    download(`ledger-backup-${today()}.json`, JSON.stringify(db, null, 2), 'application/json');
+    download(`ledger-backup-${today()}.json`, JSON.stringify(payload(), null, 2), 'application/json');
   },
   restore() { $('file-import').click(); },
   async shareapp() {
@@ -394,11 +420,7 @@ $('file-import').addEventListener('change', async (ev) => {
     const d = JSON.parse(await file.text());
     if (!Array.isArray(d.accounts) || !Array.isArray(d.entries)) throw new Error();
     if (!(await appConfirm('سيتم استبدال كل البيانات الحالية بالنسخة المختارة. متابعة؟'))) return;
-    const maxId = Math.max(0, ...d.accounts.map((a) => a.id), ...d.entries.map((e) => e.id), ...(d.books || []).map((b) => b.id));
-    d.nextId = Math.max(d.nextId || 1, maxId + 1);
-    localStorage.setItem(KEY, JSON.stringify(d));
-    db = load(); book = 0; openId = null;
-    render();
+    applyData(d);
     alert('تمت استعادة البيانات');
   } catch (e) { alert('الملف غير صالح'); }
 });

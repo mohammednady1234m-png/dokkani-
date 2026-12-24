@@ -1,5 +1,5 @@
-const CACHE = 'ledger-v28';
-const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'select.js', 'config.js', 'manifest.json', 'icon.svg', 'contact-addon.js', 'contact-addon.css'];
+const CACHE = 'ledger-v29';
+const FILES = ['./', 'index.html', 'style.css', 'script.js', 'features.js', 'select.js', 'config.js', 'manifest.json', 'icon.svg', 'contact-addon.js', 'contact-addon.css', 'final-addons.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));

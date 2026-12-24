@@ -22,7 +22,7 @@ const sortedBooks = () => {
 const sendText = (text) => (navigator.share ? navigator.share({ text }).catch(() => {}) : wa('', text));
 
 async function sendDb() {
-  const file = new File([JSON.stringify(db)], `ledger-backup-${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify(payload())], `ledger-backup-${today()}.json`, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'نسخة احتياطية' }); return; }
     catch (e) { if (e.name === 'AbortError') return; }
@@ -250,7 +250,7 @@ function buildReport(type, from, to, sortMode) {
     const a = accOf(openId);
     title = `كشف حساب: ${a.name}`; head = ['التاريخ', 'التفاصيل', 'عليه', 'له', 'الرصيد'];
     let run = 0;
-    rows = accEntries(openId).map((e) => { run += e.debit ? e.amount : -e.amount; return [fmtDT(e), e.note, e.debit ? e.amount : '', e.debit ? '' : e.amount, lab(run)]; });
+    rows = accEntries(openId).map((e) => { run = r3(run + (e.debit ? e.amount : -e.amount)); return [fmtDT(e), e.note, e.debit ? e.amount : '', e.debit ? '' : e.amount, lab(run)]; });
   }
 
   const col = (n) => head.indexOf(n);
@@ -364,7 +364,7 @@ Object.assign(actions, {
   books: booksPage,
   currencies: currenciesPage,
   profile: profilePage,
-  settings: settingsPage,
+  settings: () => settingsPage(),
   notify: notifyPage,
   buy: () => sheet('شراء التطبيق', [
     { t: 'واتساب', ic: 'i-wa', fn: () => wa(BUY_INTL, 'مرحباً، أرغب في شراء تطبيق دكاني') },
@@ -381,7 +381,7 @@ Object.assign(actions, {
   gsync: sendDb,
   senddb: sendDb,
   demo: loadDemo,
-  rate: () => wa(BUY_INTL, '⭐⭐⭐⭐⭐ تقييمي لتطبيق دكاني'),
+  rate: () => wa(BUY_INTL, 'تقييمي لتطبيق دكاني: '),
 });
 
 
@@ -541,7 +541,7 @@ $('reg-skip').addEventListener('click', () => {
 
 async function mailBackup() {
   if (!db.user) return showReg(true);
-  const file = new File([JSON.stringify(db)], `dokkani-backup-${today()}.json`, { type: 'application/json' });
+  const file = new File([JSON.stringify(payload())], `dokkani-backup-${today()}.json`, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: 'نسخة دكاني الاحتياطية', text: `أرسلها إلى بريدك: ${db.user.email}` });
@@ -755,9 +755,23 @@ function queueSync() {
   syncT = setTimeout(pushCloud, 4000);
 }
 
+const stampNow = () => `${today()}-${nowTime().replace(':', '')}${pad2(new Date().getSeconds())}`;
+let pushing = false;
 async function pushCloud(extra) {
+  if (pushing) return false;
+  pushing = true;
+  try { return await pushNow(extra); } finally { pushing = false; }
+}
+async function pushNow(extra) {
   if (!cloudOn() || syncLock) return false;
   try {
+    const remote = await driveFind(MAIN);
+    if (remote && remote.modifiedTime !== db.set.cloudStamp) {
+      if (!db.set.dirty) { await pullCloud(true); return true; }
+      const old = await driveRead(MAIN);
+      await driveWrite(`snap-d-${stampNow()}-conflict.json`, old.data);
+      toast('⚠️ وُجدت تعديلات من جهاز آخر، حُفظت في الملفات المحفوظة', null, 6000);
+    }
     const data = payload();
     const stamp = await driveWrite(MAIN, data);
     for (const l of new Set([...snapLabels(), ...(extra || [])])) await driveWrite(`snap-${l}.json`, data);
@@ -796,8 +810,12 @@ async function googleSignIn() {
     $('reg').hidden = true;
     userLabel();
     syncLock = false;
-    if (remote && confirm(`وجدنا بيانات محفوظة في حسابك على Google (${String(remote.updated).slice(0, 10)}).\nموافق = استرجاعها الآن\nإلغاء = استبدالها ببيانات هذا الجهاز`)) await pullCloud(true);
-    else await pushCloud();
+    delete db.set.cloudStamp;
+    const has = db.accounts.length > 0;
+    if (remote && (!has || await appConfirm(`وجدنا بيانات محفوظة في حسابك (${String(remote.updated).slice(0, 10)}).\nحسناً = استرجاعها\nإلغاء = استخدام بيانات هذا الجهاز`))) {
+      if (has) await driveWrite(`snap-d-${stampNow()}-device.json`, payload());
+      await pullCloud(true);
+    } else if (has || !remote) { db.set.dirty = true; await pushCloud(); }
     toast('✔ تم تسجيل الدخول');
   } catch (e) { alert(gErr(e)); }
   syncLock = false;
@@ -883,7 +901,7 @@ function donutSvg(on, less) {
 
 function balanceLineSvg(id) {
   let run = 0;
-  const pts = accEntries(id).map((e) => (run += e.debit ? e.amount : -e.amount));
+  const pts = accEntries(id).map((e) => (run = r3(run + (e.debit ? e.amount : -e.amount))));
   if (pts.length < 2) return '<div class="muted">لا توجد بيانات كافية</div>';
   const mx = Math.max(...pts.map(Math.abs), 1);
   const xy = pts.map((v, i) => `${(i / (pts.length - 1)) * 300},${50 - (v / mx) * 40}`).join(' ');
@@ -1121,7 +1139,7 @@ const fmtTime = (iso) => {
 
 function applyData(d) {
   d.user = db.user;
-  d.set = Object.assign({}, d.set, { pin: db.set.pin, dirty: true });
+  d.set = Object.assign({}, d.set, { pin: db.set.pin, cloudStamp: db.set.cloudStamp, dirty: true });
   localStorage.setItem(KEY, JSON.stringify(d));
   db = load(); book = 0; openId = null;
   applyTheme(); applyZoom(); render(); userLabel(); queueSync();

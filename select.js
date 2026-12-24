@@ -306,7 +306,7 @@ paintSel = function () { _paintSel(); if (sel.size) fitSelBar(); };
     if(whole>999999999){words.textContent='';return;}
     const forms=currencyName();
     let text=integerWords(whole)+' '+currencyForm(whole,forms);
-    if(frac) text+=' و '+integerWords(frac)+' قرش';
+    if(frac) text+=' و '+frac+'/100';
     words.textContent=text;
   }
   amount.addEventListener('input',update);

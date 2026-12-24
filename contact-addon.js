@@ -6,7 +6,7 @@
   function normalizePhone(value) {
     let digits = String(value || '').replace(/\D/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);
-    else if (digits.startsWith('0')) digits = '20' + digits.slice(1);
+    else if (digits.startsWith('0')) digits = db.set.cc + digits.slice(1);
     return digits;
   }
 
