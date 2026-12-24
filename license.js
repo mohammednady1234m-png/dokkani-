@@ -21,7 +21,9 @@
   document.body.appendChild(box);
   const el = (s) => box.querySelector(s);
   let locked = false;
-  function show(msg) { el('p').textContent = msg; el('b').textContent = L.id; el('small').textContent = 'رقم اشتراكك'; el('[data-a="close"]').hidden = locked; if (!box.open) box.showModal(); }
+  const buyBtn = document.querySelector('#drawer [data-act="buy"]');
+  function paint(paid) { if (buyBtn) buyBtn.textContent = paid ? '✅ تم الشراء' : '🛒 شراء التطبيق'; }
+  function show(msg, paid) { paint(paid); el('input').hidden = el('[data-a="ok"]').hidden = el('[data-a="wa"]').hidden = !!paid; el('input').value = ''; el('p').textContent = msg; el('b').textContent = L.id; el('small').textContent = 'رقم اشتراكك'; el('[data-a="close"]').hidden = locked; if (!box.open) box.showModal(); }
   box.addEventListener('cancel', (e) => { if (locked) e.preventDefault(); });
   box.addEventListener('close', () => { if (locked) setTimeout(() => { if (!box.open) box.showModal(); }); });
   box.addEventListener('click', async (e) => {
@@ -32,17 +34,26 @@
     if (a === 'ok') {
       const code = el('input').value.trim();
       if (!(await valid(code))) return show('الكود غير صحيح أو منتهي');
-      L.code = code; keep(); locked = false; box.close(); toast('✔ تم تفعيل التطبيق');
+      L.code = code; keep(); locked = false; bought();
     }
   });
+  function bought() {
+    const x = L.code.replace(/\s/g, '').split('.')[0];
+    paint(true); if (box.open) box.close();
+    toast('✅ تم الشراء' + (x === '0' ? '، شكراً لثقتك' : '، ساري حتى ' + x.slice(0, 4) + '/' + x.slice(4, 6) + '/' + x.slice(6)), null, 4000);
+  }
   async function check() {
-    if (L.code && (await valid(L.code))) { if (locked) { locked = false; box.close(); } return; }
+    if (L.code && (await valid(L.code))) { paint(true); if (locked) { locked = false; box.close(); } return; }
     const left = Math.ceil((L.start + TRIAL * DAY - now()) / DAY);
-    locked = left <= 0;
+    paint(false); locked = left <= 0;
     if (locked) show('انتهت المدة، فعّل التطبيق للمتابعة. بياناتك محفوظة.');
     else if (!L.code) toast('تجربة مجانية: باقي ' + left + ' يوم', null, 3000);
   }
-  actions.buy = () => show(L.code ? 'أدخل كوداً جديداً للتجديد' : 'أرسل رقم اشتراكك لتحصل على كود التفعيل. بياناتك محفوظة وآمنة على هاتفك');
+  actions.buy = async () => {
+    if (L.code && (await valid(L.code))) return bought();
+    el('[data-a="wa"]').textContent = 'طلب الكود واتساب';
+    show('أرسل رقم اشتراكك لتحصل على كود التفعيل. بياناتك محفوظة وآمنة على هاتفك');
+  };
   keep(); check();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
