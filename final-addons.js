@@ -19,32 +19,6 @@
     });
   };
 
-  remind = async function () {
-    const a = db.accounts.find((x) => x.id === openId);
-    if (!a) return;
-    const t = totals(a.id);
-    if (t.balance <= 0) return alert('لا يوجد مبلغ مستحق على هذا الحساب');
-    const msg = `السلام عليكم ${a.name}،\nنذكّركم بوجود رصيد مستحق قدره ${money(t.balance)} ${a.currency}.\nنرجو التكرّم بالسداد في أقرب وقت. شكراً لتعاملكم 🌷\n${db.profile.nameAr || ''}`;
-    const phone = a.phone ? intl(a.phone) : '';
-    try {
-      const rep = buildReport('acct', '', '', 'default');
-      const sub = `${a.name} • ${today()} ${nowTime()}`;
-      const blob = await makePdf(rep, sub);
-      const file = new File([blob], `${safeName('كشف حساب ' + a.name)}.pdf`, {type:'application/pdf'});
-      if (navigator.canShare && navigator.canShare({files:[file]})) {
-        await navigator.share({title:`تذكير ${a.name}`, text:msg, files:[file]});
-        return;
-      }
-      download(file.name, blob, file.type);
-      if (phone) wa(phone, msg); else sendText(msg);
-      alert('تم تجهيز كشف PDF. أرفقه من التنزيلات في واتساب إذا لم يظهر مرفقاً تلقائياً.');
-    } catch (e) {
-      if (e && e.name === 'AbortError') return;
-      if (phone) wa(phone, msg); else sendText(msg);
-      alert('تعذّر إرفاق PDF تلقائياً؛ تم تجهيز رسالة التذكير ويمكنك إرفاق الكشف يدوياً.');
-    }
-  };
-
   const style = document.createElement('style');
   style.textContent = `
     #tabs { overflow-x:auto!important; overflow-y:hidden!important; overscroll-behavior-x:contain;

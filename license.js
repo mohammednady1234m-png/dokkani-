@@ -17,16 +17,16 @@
   }
   const box = document.createElement('dialog');
   box.className = 'askbox';
-  box.innerHTML = '<div class="dt">تفعيل دكاني</div><p></p><b dir="ltr"></b><input placeholder="الصق كود التفعيل" dir="ltr"><div><button data-a="ok">تفعيل</button></div><p><button data-a="wa">طلب الكود واتساب</button></p><p><button data-a="save">حفظ نسخة من بياناتي</button></p><button data-a="close">إغلاق</button>';
+  box.innerHTML = '<div class="dt">تفعيل دكاني</div><p></p><small></small><br><b dir="ltr"></b><input placeholder="الصق كود التفعيل" dir="ltr"><div><button data-a="ok">تفعيل</button></div><p><button data-a="wa">طلب الكود واتساب</button></p><p><button data-a="save">حفظ نسخة من بياناتي</button></p><button data-a="close">إغلاق</button>';
   document.body.appendChild(box);
   const el = (s) => box.querySelector(s);
   let locked = false;
-  function show(msg) { el('p').textContent = msg; el('b').textContent = 'رقم جهازك: ' + L.id; el('[data-a="close"]').hidden = locked; if (!box.open) box.showModal(); }
+  function show(msg) { el('p').textContent = msg; el('b').textContent = L.id; el('small').textContent = 'رقم اشتراكك'; el('[data-a="close"]').hidden = locked; if (!box.open) box.showModal(); }
   box.addEventListener('cancel', (e) => { if (locked) e.preventDefault(); });
   box.addEventListener('close', () => { if (locked) setTimeout(() => { if (!box.open) box.showModal(); }); });
   box.addEventListener('click', async (e) => {
     const a = e.target.dataset.a;
-    if (a === 'wa') wa(BUY_INTL, 'أريد تفعيل تطبيق دكاني، رقم جهازي: ' + L.id);
+    if (a === 'wa') wa(BUY_INTL, 'أريد تفعيل تطبيق دكاني، رقم اشتراكي: ' + L.id);
     if (a === 'save') actions.backup();
     if (a === 'close') box.close();
     if (a === 'ok') {
@@ -42,7 +42,7 @@
     if (locked) show('انتهت المدة، فعّل التطبيق للمتابعة. بياناتك محفوظة.');
     else if (!L.code) toast('تجربة مجانية: باقي ' + left + ' يوم', null, 3000);
   }
-  actions.buy = () => show(L.code ? 'أدخل كوداً جديداً للتجديد' : 'أرسل رقم جهازك لتحصل على كود التفعيل');
+  actions.buy = () => show(L.code ? 'أدخل كوداً جديداً للتجديد' : 'أرسل رقم اشتراكك لتحصل على كود التفعيل. بياناتك محفوظة وآمنة على هاتفك');
   keep(); check();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 })();
