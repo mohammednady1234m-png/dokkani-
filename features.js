@@ -271,7 +271,24 @@ function buildReport(type, from, to, sortMode) {
     if (head[head.length - 1] === 'الرصيد') t[head.length - 1] = lab(d - c);
     rows.push(t);
   }
-  return { title, head, rows };
+  return { title, head, rows, acct: type === 'acct' || title.startsWith('كشف حساب') ? db.accounts.find((a) => a.id === openId) : null };
+}
+
+// جدول كشف الحساب: أصفار، رصيد ملوّن، إجمالي العمليات ثم الرصيد الإجمالي
+function acctTable(rep) {
+  const rows = rep.rows.filter((r) => r[0] !== 'الإجمالي');
+  const d = rows.reduce((s, r) => s + (+r[2] || 0), 0), c = rows.reduce((s, r) => s + (+r[3] || 0), 0), bal = r3(d - c);
+  const color = (lab) => (String(lab).endsWith('له') ? 'g' : 'r');
+  return `<style>.st th{background:#bfbfbf;color:#0000d6;font-style:italic;font-weight:bold;text-align:center;border:1px solid #222}
+    .st td{border:1px solid #222;text-align:center;background:#fff;color:#000}.st td.n{text-align:right}
+    .st .r{color:#c00000;font-weight:bold}.st .g{color:#0a8a0a;font-weight:bold}
+    .st .lbl{color:#0000d6;font-weight:bold;font-style:italic}.st .gr{background:#e6e6e6}
+    .st .fr{background:#f28585}.st .fg{background:#a9dfa9}</style>
+    <table class="st"><thead><tr><th>التاريخ</th><th>التفاصيل</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr><td>${esc(String(r[0]).slice(0, 10))}</td><td class="n">${esc(r[1])}</td><td>${money(+r[2] || 0)}</td><td>${money(+r[3] || 0)}</td><td class="${color(r[4])}">${esc(String(r[4]).split(' ')[0])}</td></tr>`).join('')}
+    <tr><td colspan="2" class="lbl">إجمالي العمليات</td><td class="gr r">${money(d)}</td><td class="gr g">${money(c)}</td><td></td></tr>
+    <tr><td colspan="2" class="lbl">الرصيد الإجمالي - ${balLabel(bal)}</td><td colspan="3" class="${bal < 0 ? 'fg' : 'fr'}"><b>${money(Math.abs(bal))} ${esc(rep.acct.currency)}</b></td></tr>
+    </tbody></table>`;
 }
 
 function outReport(rep, fmt, sub) {
@@ -981,10 +998,10 @@ function reportHtml(rep, sub, withChart) {
     <div class="rh"><div>${esc(p.nameAr || 'دكاني')}<br/>${esc(p.addrAr || '')}<br/>${esc(p.phone || '')}</div>
       <div class="c">${p.logo ? `<img class="plogo" src="${p.logo}" alt=""/>` : ''}</div>
       <div class="l">${esc(p.nameEn || '')}<br/>${esc(p.addrEn || '')}</div></div>
-    <h3>${esc(rep.title)}</h3><div class="sub">${esc(sub)}</div>
+    <h3${rep.acct ? ' style="color:#0000d6;text-decoration:underline"' : ''}>${esc(rep.acct ? `كشف حساب - ${rep.acct.name}` : rep.title)}</h3><div class="sub">${esc(sub)}</div>
     ${withChart ? `<div class="chart">${monthlyChartSvg(ids, 6)}</div>` : ''}
-    <table><thead><tr>${rep.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-    <tbody>${rep.rows.map((r) => `<tr${r[0] === 'الإجمالي' ? ' class="tot"' : ''}>${r.map((c) => `<td>${esc(String(cell(c)))}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    ${rep.acct ? acctTable(rep) : `<table><thead><tr>${rep.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rep.rows.map((r) => `<tr${r[0] === 'الإجمالي' ? ' class="tot"' : ''}>${r.map((c) => `<td>${esc(String(cell(c)))}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
     <div class="pfoot">${img('signature', 'التوقيع')}${img('stamp', 'الختم')}</div>
     <div class="foot"><span>${today()} ${nowTime()}</span><span>${esc(p.nameAr || 'دكاني')}</span></div></div>`;
 }
