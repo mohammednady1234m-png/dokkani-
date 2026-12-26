@@ -274,11 +274,13 @@ function buildReport(type, from, to, sortMode) {
   return { title, head, rows, acct: type === 'acct' || title.startsWith('كشف حساب') ? db.accounts.find((a) => a.id === openId) : null };
 }
 
-const ST_CSS = `<style>.st th{background:#bfbfbf;color:#0000d6;font-style:italic;font-weight:bold;text-align:center;border:1px solid #222}
+const ST_CSS = `<style>.st th{background:#bfbfbf !important;color:#0000d6;font-style:italic;font-weight:bold;text-align:center;border:1px solid #222}
     .st td{border:1px solid #222;text-align:center;background:#fff;color:#000}.st td.n{text-align:right}
     .st .r{color:#c00000;font-weight:bold}.st .g{color:#0a8a0a;font-weight:bold}
     .st .lbl{color:#0000d6;font-weight:bold;font-style:italic}.st .gr{background:#e6e6e6}
-    .st .fr{background:#f28585}.st .fg{background:#a9dfa9}</style>`;
+    .st .fr{background:#f28585}.st .fg{background:#a9dfa9}
+    .st,.st th,.st td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .st td.cr,.st td.r{background:#fbcaca}.st td.cg,.st td.g{background:#cdeecd}</style>`;
 
 // باقي التقارير بنفس الشكل، مع إجمالي ملوّن لكل عملة على حدة
 function allTable(rep) {
@@ -289,14 +291,14 @@ function allTable(rep) {
   const sums = new Map();
   rows.forEach((r) => { const s = sums.get(curOf(r)) || [0, 0]; sums.set(curOf(r), [s[0] + (+r[iD] || 0), s[1] + (+r[iC] || 0)]); });
   const cell = (v, i) => {
-    if (i === iD || i === iC) return `<td>${money(+v || 0)}</td>`;
+    if (i === iD || i === iC) return `<td class="${+v ? (i === iD ? 'cr' : 'cg') : ''}">${money(+v || 0)}</td>`;
     if (i === iB) return `<td class="${String(v).endsWith('له') ? 'g' : 'r'}">${esc(String(v))}</td>`;
     return `<td>${esc(String(v ?? ''))}</td>`;
   };
   const span = Math.min(iD, iC);
   const foot = [...sums].map(([cur, [d, c]]) => {
     const bal = r3(d - c);
-    return `<tr><td colspan="${span}" class="lbl">إجمالي العمليات ${esc(cur)}</td><td class="gr r">${money(d)}</td><td class="gr g">${money(c)}</td>${iB >= 0 ? '<td></td>' : ''}</tr>
+    return `<tr><td colspan="${span}" class="lbl">إجمالي العمليات ${esc(cur)}</td><td class="r">${money(d)}</td><td class="g">${money(c)}</td>${iB >= 0 ? '<td></td>' : ''}</tr>
       <tr><td colspan="${span}" class="lbl">الرصيد الإجمالي - ${balLabel(bal)}</td><td colspan="${rep.head.length - span}" class="${bal < 0 ? 'fg' : 'fr'}"><b>${money(Math.abs(bal))} ${esc(cur)}</b></td></tr>`;
   }).join('');
   return `${ST_CSS}<table class="st"><thead><tr>${rep.head.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
@@ -310,8 +312,8 @@ function acctTable(rep) {
   const color = (lab) => (String(lab).endsWith('له') ? 'g' : 'r');
   return `${ST_CSS}
     <table class="st"><thead><tr><th>التاريخ</th><th>التفاصيل</th><th>عليه</th><th>له</th><th>الرصيد</th></tr></thead><tbody>
-    ${rows.map((r) => `<tr><td>${esc(String(r[0]).slice(0, 10))}</td><td class="n">${esc(r[1])}</td><td>${money(+r[2] || 0)}</td><td>${money(+r[3] || 0)}</td><td class="${color(r[4])}">${esc(String(r[4]).split(' ')[0])}</td></tr>`).join('')}
-    <tr><td colspan="2" class="lbl">إجمالي العمليات</td><td class="gr r">${money(d)}</td><td class="gr g">${money(c)}</td><td></td></tr>
+    ${rows.map((r) => `<tr><td>${esc(String(r[0]).slice(0, 10))}</td><td class="n">${esc(r[1])}</td><td class="${+r[2] ? 'cr' : ''}">${money(+r[2] || 0)}</td><td class="${+r[3] ? 'cg' : ''}">${money(+r[3] || 0)}</td><td class="${color(r[4])}">${esc(String(r[4]).split(' ')[0])}</td></tr>`).join('')}
+    <tr><td colspan="2" class="lbl">إجمالي العمليات</td><td class="r">${money(d)}</td><td class="g">${money(c)}</td><td></td></tr>
     <tr><td colspan="2" class="lbl">الرصيد الإجمالي - ${balLabel(bal)}</td><td colspan="3" class="${bal < 0 ? 'fg' : 'fr'}"><b>${money(Math.abs(bal))} ${esc(rep.acct.currency)}</b></td></tr>
     </tbody></table>`;
 }
